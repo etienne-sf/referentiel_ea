@@ -22,7 +22,7 @@ Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` 
 
 1. **Cadrage** : l'IA propose l'interface publique + les comportements à tester (langage métier) → le porteur valide **avant code**.
 2. **TDD vertical** (skill `tdd`) : red → green → refactor, **un comportement à la fois**. Tests par l'interface publique, pas de mock interne.
-3. **Docs au fil de l'eau** : `CONTEXT.md` / ADR mis à jour dans la tranche.
+3. **Docs au fil de l'eau** : `CONTEXT.md`, ADR **et documentation utilisateur** (`docs/utilisateur/`) mis à jour dans la tranche.
 4. **Auto-revue** : `/code-review` + corrections.
 5. **Déploiement en recette** sur le Docker local du porteur → URL.
 6. **PR** vers `main` ; la CI exécute typecheck, lint, les 2 niveaux de tests, Socket/OSV, gate dépendances.

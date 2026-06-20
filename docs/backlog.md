@@ -26,7 +26,7 @@ Ce backlog s'appuie sur les référentiels établis :
 - **Acteurs & rôles**, **organisation / unités organisationnelles** (tire l'agrégation « responsable métier de domaine »).
 - **Processus métier**, activités, **événements**.
 - **Fonctions métier**, **services métier**, produits.
-- **Objets métier** / concepts d'information, contrats & conventions de service (SLA).
+- **Objets métier** / concepts d'information — **base du contenu des flux et des contrats d'interface** ; contrats & conventions de service (SLA).
 
 ### A3. Fonctionnel (couche d'urbanisation : zones / quartiers / îlots)
 
@@ -36,7 +36,7 @@ Ce backlog s'appuie sur les référentiels établis :
 ### A4. Applicatif (couche Application) — **où nous sommes**
 
 - **Application** ✅ (catalogue, slice 1).
-- **Interfaces / flux d'échange** entre applications (données échangées, sens, fréquence, protocole).
+- **Interfaces / flux d'échange** entre applications (contenu décrit par les **objets métier**, sens, fréquence, protocole) ; les objets métier servent aussi à définir les **contrats d'interface**.
 - **Composants / modules applicatifs**, **services applicatifs** (API exposées).
 - **Couverture** application ↔ fonction / capacité (active heatmaps & écarts).
 - Cycle de vie applicatif ✅ (statut) ; versions.
@@ -83,6 +83,7 @@ Ce backlog s'appuie sur les référentiels établis :
 - **Tableaux de bord & reporting** — indicateurs de parc, dette technique, couverture des capacités, coûts.
 - **Collaboration** — commentaires, notifications, campagnes de mise à jour (crowdsourcing des fiches).
 - **Standards & interopérabilité** — alignement métamodèle ArchiMate / TOGAF, formats d'échange.
+- **Documentation utilisateur** — guide décrivant **l'existant**, complété **au fur et à mesure** des slices ; à terme, possibilité de rattacher de la documentation aux éléments du référentiel.
 - **i18n** (français).
 
 ---
@@ -91,17 +92,19 @@ Ce backlog s'appuie sur les référentiels établis :
 
 Chaque slice ajoute un morceau du graphe **et** la valeur d'usage associée, en respectant la méthode incrémentale.
 
-| Slice | Contenu                                                                                                                                                                                           | Pourquoi cet ordre                                                    |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1 ✅  | **Application** (catalogue, CRD + édition ; le décommissionnement se fait déjà via le statut)                                                                                                     | quick win, fondation du graphe                                        |
-| — 🎯  | **Nettoyage** (pas un slice) : retirer le bouton « Supprimer » de l'IHM (interdit par `docs/adr/0010`) ; option : masquer les décommissionnées par défaut. Éventuels attributs (éditeur/produit). | cohérence avec l'ADR 0010                                             |
-| 2 🎯  | **Interfaces / flux** entre applications                                                                                                                                                          | 1ʳᵉ relation → 1ʳᵉ **cartographie applicative** (graphe)              |
-| 3     | **Capacités métier** + lien application ↔ capacité                                                                                                                                                | active la **couverture** & les **écarts** (objectif annoncé)          |
-| 4     | **Acteurs & organisation**                                                                                                                                                                        | permet l'**agrégation** des responsables (objectif annoncé)           |
-| 5     | **Processus métier / chaînes de valeur** + liens capacités/applications                                                                                                                           | complète la couche métier                                             |
-| 6     | **Authentification / habilitations (RBAC)**                                                                                                                                                       | volontairement après plusieurs domaines fonctionnels (décision prise) |
-| ⏳    | Technique & déploiements · Données · Projets & roadmap · Coûts/TCO · GRC                                                                                                                          | couches restantes du graphe                                           |
-| ⏳    | Capacités outil transverses : visualisations/heatmaps, analyse d'impact, import/export, dashboards                                                                                                | montent en puissance à mesure que le graphe grandit                   |
+| Slice | Contenu                                                                                            | Pourquoi cet ordre                              |
+| ----- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1 ✅  | **Application** (catalogue, CRD + édition ; décommissionnement via le statut)                      | quick win, fondation du graphe                  |
+| ✅    | **Cohérence ADR 0010** : retrait du bouton « Supprimer » (suppression physique interdite)          | fait (PR #3)                                    |
+| 🎯    | **Documentation utilisateur** (démarrage) — décrit l'existant, complétée à chaque slice            | tracer l'usage dès maintenant                   |
+| 2     | **Interfaces / flux** entre applications (contenu décrit par les objets métier)                    | 1ʳᵉ relation → 1ʳᵉ **cartographie applicative** |
+| 3     | **Objets métier** — base du **contenu des flux** et des **contrats d'interface**                   | socle sémantique des échanges                   |
+| 4     | **Capacités métier** + lien application ↔ capacité                                                 | couverture & écarts (objectif annoncé)          |
+| 5     | **Acteurs & organisation**                                                                         | agrégation des responsables (objectif annoncé)  |
+| 6     | **Processus métier / chaînes de valeur**                                                           | complète la couche métier                       |
+| 7     | **Authentification / habilitations (RBAC)**                                                        | après plusieurs domaines (décision prise)       |
+| ⏳    | Technique & déploiements · Données · Projets & roadmap · Coûts/TCO · GRC                           | reste du graphe                                 |
+| ⏳    | Capacités outil transverses : visualisations/heatmaps, analyse d'impact, import/export, dashboards | montent en puissance                            |
 
 ### Principes de séquencement
 

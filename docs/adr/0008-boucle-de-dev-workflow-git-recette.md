@@ -23,6 +23,7 @@ Le code est généré par une IA ; le porteur supervise sans relire l'implément
 - [ ] `CONTEXT.md` / ADR à jour ;
 - [ ] gate dépendances passé, CI verte ;
 - [ ] image Docker build et démarre ;
+- [ ] **documentation utilisateur** (`docs/utilisateur/`) à jour ;
 - [ ] déployée en **recette** et **validée manuellement** par le porteur.
 
 ## Environnement de recette
