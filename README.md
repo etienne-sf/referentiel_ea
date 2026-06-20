@@ -6,8 +6,11 @@ Outil pour enregistrer l'ensemble des informations du SI (applications, processu
 
 - [`METHOD.md`](./METHOD.md) — la méthode de développement (boucle, tests, gouvernance, recette).
 - [`CONTEXT.md`](./CONTEXT.md) — le glossaire (langage du domaine).
-- [`docs/slices/`](./docs/slices/) — le périmètre de chaque tranche livrée.
+- [`docs/vision-cible.md`](./docs/vision-cible.md) — le **périmètre cible** complet (la carte).
+- [`docs/backlog.md`](./docs/backlog.md) — l'**itinéraire** de réalisation (items priorisés).
+- [`docs/slices/`](./docs/slices/) — le périmètre détaillé de chaque tranche livrée.
 - [`docs/adr/`](./docs/adr/) — les décisions d'architecture (ADR).
+- [`docs/utilisateur/`](./docs/utilisateur/) — la documentation utilisateur.
 
 ## Stack
 
