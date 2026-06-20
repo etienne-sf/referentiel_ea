@@ -32,5 +32,6 @@ export function creerServeur(prisma: PrismaClient) {
     schema,
     context: (): ContexteGraphQL => ({ catalogue }),
     maskedErrors: { maskError: masquerErreur },
+    cors: { origin: '*' },
   });
 }

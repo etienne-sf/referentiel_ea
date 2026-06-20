@@ -6,7 +6,11 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/infrastructure/main.ts",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed": "tsx src/infrastructure/seed.ts",
+    "start:recette": "prisma migrate deploy && tsx src/infrastructure/seed.ts && tsx src/infrastructure/main.ts"
   },
   "devDependencies": {
     "@prisma/client": "^7.8.0",
