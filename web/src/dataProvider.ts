@@ -97,6 +97,13 @@ export const dataProvider = {
   getMany: nonDisponible('getMany'),
   getManyReference: nonDisponible('getManyReference'),
   updateMany: nonDisponible('updateMany'),
-  delete: nonDisponible('delete'),
-  deleteMany: nonDisponible('deleteMany'),
+  // Suppression physique interdite (ADR 0010) : on décommissionne via le statut.
+  delete: () =>
+    Promise.reject(
+      new Error('Suppression physique interdite (ADR 0010) : décommissionner via le statut.'),
+    ),
+  deleteMany: () =>
+    Promise.reject(
+      new Error('Suppression physique interdite (ADR 0010) : décommissionner via le statut.'),
+    ),
 } as unknown as DataProvider;
