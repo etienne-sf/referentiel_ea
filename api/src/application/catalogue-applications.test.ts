@@ -1,21 +1,34 @@
 import { describe, it, expect } from 'vitest';
 import { creerCatalogueApplications } from './catalogue-applications.js';
 import { RepositoryApplicationsEnMemoire } from '../adapters/outbound/persistence/in-memory-application-repository.js';
+import { ErreurValidation } from '../domain/errors.js';
+import {
+  CRITICITES,
+  NOMBRES_UTILISATEURS,
+  type CriticiteMetier,
+  type NombreUtilisateurs,
+  type StatutCycleDeVie,
+} from '../domain/application.js';
+
+function creerCatalogueDeTest() {
+  let compteur = 0;
+  return creerCatalogueApplications({
+    repository: new RepositoryApplicationsEnMemoire(),
+    genererId: () => `app-${++compteur}`,
+  });
+}
+
+const obligatoiresValides = {
+  nom: 'CRM commercial',
+  responsableMetier: 'Jean Dupont',
+  statut: 'En service' as StatutCycleDeVie,
+};
 
 describe('Catalogue des applications', () => {
-  it("créer une application avec ses champs obligatoires la rend récupérable par son identifiant", async () => {
-    const repository = new RepositoryApplicationsEnMemoire();
-    const catalogue = creerCatalogueApplications({
-      repository,
-      genererId: () => 'app-1',
-    });
+  it('créer une application avec ses champs obligatoires la rend récupérable par son identifiant', async () => {
+    const catalogue = creerCatalogueDeTest();
 
-    const creee = await catalogue.creerApplication({
-      nom: 'CRM commercial',
-      responsableMetier: 'Jean Dupont',
-      statut: 'En service',
-    });
-
+    const creee = await catalogue.creerApplication({ ...obligatoiresValides });
     expect(creee.id).toBe('app-1');
 
     const relue = await catalogue.applicationParId('app-1');
@@ -25,5 +38,77 @@ describe('Catalogue des applications', () => {
       responsableMetier: 'Jean Dupont',
       statut: 'En service',
     });
+  });
+
+  it('refuse la création sans nom', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const promesse = catalogue.creerApplication({ ...obligatoiresValides, nom: '   ' });
+    await expect(promesse).rejects.toBeInstanceOf(ErreurValidation);
+    await expect(promesse).rejects.toMatchObject({
+      violations: expect.arrayContaining([expect.stringMatching(/nom/i)]),
+    });
+  });
+
+  it('refuse la création sans responsable métier', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const promesse = catalogue.creerApplication({ ...obligatoiresValides, responsableMetier: '' });
+    await expect(promesse).rejects.toMatchObject({
+      violations: expect.arrayContaining([expect.stringMatching(/responsable métier/i)]),
+    });
+  });
+
+  it('refuse un statut hors de la liste fermée', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const promesse = catalogue.creerApplication({
+      ...obligatoiresValides,
+      statut: 'Pas un statut' as StatutCycleDeVie,
+    });
+    await expect(promesse).rejects.toMatchObject({
+      violations: expect.arrayContaining([expect.stringMatching(/statut/i)]),
+    });
+  });
+
+  it('enregistre et relit les champs optionnels fournis', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const optionnels = {
+      descriptionCourte: 'Gestion de la relation client',
+      criticiteMetier: CRITICITES[0],
+      techno: 'Java/Spring',
+      nombreUtilisateurs: NOMBRES_UTILISATEURS[2],
+      urlProd: 'https://crm.example.com',
+      chefDeProjet: 'Marie Martin',
+    };
+
+    const creee = await catalogue.creerApplication({ ...obligatoiresValides, ...optionnels });
+    const relue = await catalogue.applicationParId(creee.id);
+
+    expect(relue).toEqual({ id: creee.id, ...obligatoiresValides, ...optionnels });
+  });
+
+  it('refuse une criticité hors de la liste fermée', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const promesse = catalogue.creerApplication({
+      ...obligatoiresValides,
+      criticiteMetier: 'Vitale' as CriticiteMetier,
+    });
+    await expect(promesse).rejects.toMatchObject({
+      violations: expect.arrayContaining([expect.stringMatching(/criticité/i)]),
+    });
+  });
+
+  it("refuse un nombre d'utilisateurs hors de la liste fermée", async () => {
+    const catalogue = creerCatalogueDeTest();
+    const promesse = catalogue.creerApplication({
+      ...obligatoiresValides,
+      nombreUtilisateurs: 'beaucoup' as NombreUtilisateurs,
+    });
+    await expect(promesse).rejects.toMatchObject({
+      violations: expect.arrayContaining([expect.stringMatching(/utilisateurs/i)]),
+    });
+  });
+
+  it('renvoie « introuvable » pour un identifiant inexistant', async () => {
+    const catalogue = creerCatalogueDeTest();
+    expect(await catalogue.applicationParId('inexistant')).toBeUndefined();
   });
 });
