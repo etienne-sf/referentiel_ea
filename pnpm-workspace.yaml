@@ -1,6 +1,7 @@
 packages:
   - api
   - web
+  - e2e
   - packages/*
 
 # Scripts de build de dépendances explicitement autorisés (ADR 0004).

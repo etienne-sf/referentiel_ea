@@ -28,10 +28,11 @@ Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` 
 6. **PR** vers `main` ; la CI exécute typecheck, lint, les 2 niveaux de tests, Socket/OSV, gate dépendances.
 7. **Validation du porteur** : tests (specs) + diff dépendances + **test manuel en recette** → **merge**.
 
-## Tests (ADR 0007)
+## Tests (ADR 0007, 0009)
 
 - **Niveau 1** — domaine + cas d'usage, rapides, repository **en mémoire**. Gros du volume, règles métier.
 - **Niveau 2** — intégration via l'**API GraphQL** contre un **vrai PostgreSQL** (Testcontainers), assertions à travers l'API. Non négociable : attrape les bugs IA de la persistance.
+- **Niveau 3 — IHM** : tests **E2E Playwright** (vrai navigateur) contre une **pile dockerisée éphémère** (`docker-compose.e2e.yml`, base en tmpfs). Attrape les comportements navigateur + pile complète (rendu, navigation, pagination) et sert de vérification visuelle.
 
 ## Dépendances (ADR 0004)
 

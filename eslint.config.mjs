@@ -40,5 +40,11 @@ export default tseslint.config(
       globals: { ...globals.node, fetch: 'readonly', AbortController: 'readonly' },
     },
   },
+  {
+    // Tests E2E Playwright : parser TS sans type-checking, globals Node.
+    files: ['e2e/**/*.ts'],
+    extends: [tseslint.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
   prettier,
 );
