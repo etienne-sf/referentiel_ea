@@ -38,6 +38,14 @@ test('le clavier valide la sélection des listes déroulantes (Tab)', async ({ p
   await expect(criticite).not.toHaveValue('');
 });
 
+test("aucun bouton de suppression sur l'édition (ADR 0010)", async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Outil de paie').click(); // ouvre l'édition
+
+  await expect(page.getByRole('button', { name: /^save$|enregistrer/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^delete$|supprimer/i })).toHaveCount(0);
+});
+
 test('la pagination limite le nombre de lignes affichées', async ({ page, request }) => {
   // Garantit > 5 applications pour déclencher la pagination.
   for (let i = 1; i <= 5; i++) {

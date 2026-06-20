@@ -4,9 +4,11 @@ import {
   Datagrid,
   Edit,
   List,
+  SaveButton,
   SimpleForm,
   TextField,
   TextInput,
+  Toolbar,
   required,
   useRecordContext,
 } from 'react-admin';
@@ -18,11 +20,19 @@ const TitreApplication = () => {
   return <span>Application {record?.nom ?? ''}</span>;
 };
 
+// Barre d'outils sans bouton « Supprimer » : la suppression physique est
+// interdite (ADR 0010) ; on décommissionne via le statut.
+const BarreFormulaire = () => (
+  <Toolbar>
+    <SaveButton />
+  </Toolbar>
+);
+
 // Formulaire partagé création/modification (anomalie #4). Les listes fermées
 // utilisent AutocompleteInput + autoSelect : la valeur surlignée est validée
 // au blur (Tab) — corrige le bug clavier du SelectInput.
 const ApplicationForm = () => (
-  <SimpleForm>
+  <SimpleForm toolbar={<BarreFormulaire />}>
     <TextInput source="nom" validate={required()} />
     <TextInput source="descriptionCourte" label="Description courte" multiline />
     <AutocompleteInput
