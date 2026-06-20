@@ -69,5 +69,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Garde-fou vulnérabilités connues (échoue sur high/critical).
-      - run: pnpm audit --audit-level=high
+      # Garde-fou vulnérabilités connues sur les dépendances de PRODUCTION
+      # (échoue sur high/critical). Le périmètre --prod évite le bruit des
+      # advisories transitifs d'outillage dev/test (Prisma-dev, Testcontainers),
+      # hors de la surface déployée — et que notre cooldown empêche de patcher.
+      - run: pnpm audit --prod --audit-level=high
