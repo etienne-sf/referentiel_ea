@@ -1,0 +1,16 @@
+{
+  "name": "referentiel-ea",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Référentiel d'architecture d'entreprise",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint"
+  }
+}

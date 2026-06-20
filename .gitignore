@@ -1,0 +1,23 @@
+# Dépendances
+node_modules/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Environnement
+.env
+.env.*
+!.env.example
+
+# Claude Code — réglages locaux non versionnés (le hook partagé reste dans settings.json)
+.claude/settings.local.json
+.claude/*.local.json
+
+# Divers
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+packages:
+  - api
+  - web
+  - packages/*
+
+# Cooldown anti-slopsquatting (ADR 0004) : n'installer que des versions publiées
+# depuis au moins 15 jours. 15 j = 15 * 24 * 60 = 21600 minutes.
+minimumReleaseAge: 21600

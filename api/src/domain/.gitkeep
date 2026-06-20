@@ -1,0 +1,1 @@
+# domaine : entités, value objects, règles de validation, ports. Aucune dépendance à GraphQL/Prisma (ADR 0006).
