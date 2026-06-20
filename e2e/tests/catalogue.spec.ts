@@ -26,6 +26,18 @@ test('éditer une application affiche le titre « Application {nom} »', async (
   await expect(page.getByText('Application Outil de paie')).toBeVisible();
 });
 
+test('le clavier valide la sélection des listes déroulantes (Tab)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /create/i }).click();
+
+  const criticite = page.getByRole('combobox', { name: /criticité/i });
+  await criticite.click(); // ouvre la liste
+  await criticite.press('ArrowDown'); // surligne une option
+  await criticite.press('Tab'); // autoSelect : valide l'option surlignée au blur
+
+  await expect(criticite).not.toHaveValue('');
+});
+
 test('la pagination limite le nombre de lignes affichées', async ({ page, request }) => {
   // Garantit > 5 applications pour déclencher la pagination.
   for (let i = 1; i <= 5; i++) {

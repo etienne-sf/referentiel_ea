@@ -2,7 +2,8 @@ import { Admin, Layout, Menu, Resource, useSidebarState, type LayoutProps } from
 import { ApplicationCreate, ApplicationEdit, ApplicationList } from './applications';
 import { dataProvider } from './dataProvider';
 
-// Densité réduite : champs compacts et pleine largeur (anomalie #5 « trop zoomé »).
+// Densité réduite : champs compacts pleine largeur (anomalie #5) ; menu replié
+// à 0 quand il est fermé.
 const themeCompact = {
   sidebar: { closedWidth: 0 },
   components: {
@@ -12,7 +13,7 @@ const themeCompact = {
   },
 };
 
-// Menu qui se referme après navigation (anomalie #2).
+// Le menu se referme après navigation (anomalie #2/#3 partiel).
 const MonMenu = () => {
   const [, setOpen] = useSidebarState();
   return (

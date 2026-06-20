@@ -1,9 +1,9 @@
 import {
+  AutocompleteInput,
   Create,
   Datagrid,
   Edit,
   List,
-  SelectInput,
   SimpleForm,
   TextField,
   TextInput,
@@ -18,23 +18,32 @@ const TitreApplication = () => {
   return <span>Application {record?.nom ?? ''}</span>;
 };
 
-// Formulaire partagé entre création et modification (même rendu — anomalie #4).
+// Formulaire partagé création/modification (anomalie #4). Les listes fermées
+// utilisent AutocompleteInput + autoSelect : la valeur surlignée est validée
+// au blur (Tab) — corrige le bug clavier du SelectInput.
 const ApplicationForm = () => (
   <SimpleForm>
     <TextInput source="nom" validate={required()} />
     <TextInput source="descriptionCourte" label="Description courte" multiline />
-    <SelectInput
+    <AutocompleteInput
       source="statut"
       choices={choix(STATUTS)}
       validate={required()}
       defaultValue="En service"
+      autoSelect
     />
-    <SelectInput source="criticiteMetier" label="Criticité métier" choices={choix(CRITICITES)} />
+    <AutocompleteInput
+      source="criticiteMetier"
+      label="Criticité métier"
+      choices={choix(CRITICITES)}
+      autoSelect
+    />
     <TextInput source="techno" />
-    <SelectInput
+    <AutocompleteInput
       source="nombreUtilisateurs"
       label="Nombre d'utilisateurs"
       choices={choix(NOMBRES_UTILISATEURS)}
+      autoSelect
     />
     <TextInput source="urlProd" label="URL de prod" />
     <TextInput source="responsableMetier" label="Responsable métier" validate={required()} />
