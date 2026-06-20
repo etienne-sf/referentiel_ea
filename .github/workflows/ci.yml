@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # Placeholder : prisma.config.ts résout env('DATABASE_URL') au chargement,
+  # même pour `generate` (qui ne se connecte pas).
+  DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @referentiel-ea/api exec prisma generate
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm -r typecheck
+      - run: pnpm --filter @referentiel-ea/web build
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @referentiel-ea/api exec prisma generate
+      # Tests unitaires + intégration (Testcontainers utilise le Docker du runner).
+      - run: pnpm --filter @referentiel-ea/api test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @referentiel-ea/e2e exec playwright install --with-deps chromium
+      # Monte une pile dockerisée éphémère puis joue les specs Playwright.
+      - run: pnpm --filter @referentiel-ea/e2e test:e2e
+
+  securite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Garde-fou vulnérabilités connues sur les dépendances de PRODUCTION
+      # (échoue sur high/critical). Le périmètre --prod évite le bruit des
+      # advisories transitifs d'outillage dev/test (Prisma-dev, Testcontainers),
+      # hors de la surface déployée — et que notre cooldown empêche de patcher.
+      - run: pnpm audit --prod --audit-level=high
