@@ -60,6 +60,10 @@ const CreerApplicationInput = builder.inputType('CreerApplicationInput', {
 
 builder.queryType({
   fields: (t) => ({
+    applications: t.field({
+      type: [ApplicationType],
+      resolve: (_root, _args, ctx) => ctx.catalogue.listerApplications(),
+    }),
     applicationParId: t.field({
       type: ApplicationType,
       nullable: true,

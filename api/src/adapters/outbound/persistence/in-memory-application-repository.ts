@@ -11,4 +11,8 @@ export class RepositoryApplicationsEnMemoire implements ApplicationRepository {
   async parId(id: string): Promise<Application | undefined> {
     return this.#parId.get(id);
   }
+
+  async tous(): Promise<readonly Application[]> {
+    return [...this.#parId.values()];
+  }
 }

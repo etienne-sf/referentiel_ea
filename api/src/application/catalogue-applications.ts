@@ -30,6 +30,7 @@ export interface DependancesCatalogue {
 export interface CatalogueApplications {
   creerApplication(donnees: DonneesCreationApplication): Promise<Application>;
   applicationParId(id: string): Promise<Application | undefined>;
+  listerApplications(): Promise<readonly Application[]>;
 }
 
 function valider(donnees: DonneesCreationApplication): void {
@@ -87,6 +88,10 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
 
     async applicationParId(id) {
       return deps.repository.parId(id);
+    },
+
+    async listerApplications() {
+      return deps.repository.tous();
     },
   };
 }

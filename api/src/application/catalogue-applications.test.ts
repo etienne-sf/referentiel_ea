@@ -111,4 +111,14 @@ describe('Catalogue des applications', () => {
     const catalogue = creerCatalogueDeTest();
     expect(await catalogue.applicationParId('inexistant')).toBeUndefined();
   });
+
+  it('liste les applications créées', async () => {
+    const catalogue = creerCatalogueDeTest();
+    await catalogue.creerApplication({ ...obligatoiresValides, nom: 'CRM commercial' });
+    await catalogue.creerApplication({ ...obligatoiresValides, nom: 'Outil de paie' });
+
+    const toutes = await catalogue.listerApplications();
+
+    expect(toutes.map((a) => a.nom).sort()).toEqual(['CRM commercial', 'Outil de paie']);
+  });
 });

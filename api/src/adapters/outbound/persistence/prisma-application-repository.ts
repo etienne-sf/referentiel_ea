@@ -63,4 +63,9 @@ export class RepositoryApplicationsPrisma implements ApplicationRepository {
     const ligne = await this.prisma.application.findUnique({ where: { id } });
     return ligne === null ? undefined : versDomaine(ligne);
   }
+
+  async tous(): Promise<readonly Application[]> {
+    const lignes = await this.prisma.application.findMany({ orderBy: { nom: 'asc' } });
+    return lignes.map(versDomaine);
+  }
 }
