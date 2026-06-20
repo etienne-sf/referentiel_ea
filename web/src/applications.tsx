@@ -8,8 +8,15 @@ import {
   TextField,
   TextInput,
   required,
+  useRecordContext,
 } from 'react-admin';
 import { CRITICITES, NOMBRES_UTILISATEURS, STATUTS, choix } from './choices';
+
+// Titre au singulier « Application {nom} » (anomalie #1).
+const TitreApplication = () => {
+  const record = useRecordContext<{ nom?: string }>();
+  return <span>Application {record?.nom ?? ''}</span>;
+};
 
 // Formulaire partagé entre création et modification (même rendu — anomalie #4).
 const ApplicationForm = () => (
@@ -48,13 +55,13 @@ export const ApplicationList = () => (
 );
 
 export const ApplicationCreate = () => (
-  <Create redirect="list">
+  <Create title="Nouvelle application" redirect="list">
     <ApplicationForm />
   </Create>
 );
 
 export const ApplicationEdit = () => (
-  <Edit redirect="list">
+  <Edit title={<TitreApplication />} redirect="list">
     <ApplicationForm />
   </Edit>
 );

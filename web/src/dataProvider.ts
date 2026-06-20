@@ -44,9 +44,34 @@ const nonDisponible = (operation: string) => (): Promise<never> =>
   Promise.reject(new Error(`Opération « ${operation} » non disponible dans cette tranche.`));
 
 export const dataProvider = {
-  async getList() {
-    const data = await gql<{ applications: unknown[] }>(`{ applications { ${CHAMPS} } }`);
-    return { data: data.applications, total: data.applications.length };
+  async getList(
+    _resource: string,
+    params: {
+      pagination?: { page: number; perPage: number };
+      sort?: { field: string; order: 'ASC' | 'DESC' };
+    },
+  ) {
+    const data = await gql<{ applications: Record<string, unknown>[] }>(
+      `{ applications { ${CHAMPS} } }`,
+    );
+    let liste = [...data.applications];
+
+    const sort = params.sort;
+    if (sort?.field) {
+      const sens = sort.order === 'DESC' ? -1 : 1;
+      liste.sort(
+        (a, b) => String(a[sort.field] ?? '').localeCompare(String(b[sort.field] ?? '')) * sens,
+      );
+    }
+
+    const total = liste.length;
+    const pagination = params.pagination;
+    if (pagination) {
+      const debut = (pagination.page - 1) * pagination.perPage;
+      liste = liste.slice(debut, debut + pagination.perPage);
+    }
+
+    return { data: liste, total };
   },
   async getOne(_resource: string, params: { id: unknown }) {
     const data = await gql<{ applicationParId: unknown }>(

@@ -4,6 +4,7 @@ import { dataProvider } from './dataProvider';
 
 // Densité réduite : champs compacts et pleine largeur (anomalie #5 « trop zoomé »).
 const themeCompact = {
+  sidebar: { closedWidth: 0 },
   components: {
     MuiTextField: { defaultProps: { size: 'small' as const, fullWidth: true } },
     MuiFormControl: { defaultProps: { size: 'small' as const, fullWidth: true } },
