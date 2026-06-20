@@ -1,16 +1,31 @@
 import SchemaBuilder from '@pothos/core';
 import { GraphQLError } from 'graphql';
-import type {
-  Application,
-  CriticiteMetier,
-  NombreUtilisateurs,
-  StatutCycleDeVie,
+import {
+  type Application,
+  type CriticiteMetier,
+  type NombreUtilisateurs,
+  type StatutCycleDeVie,
 } from '../../../domain/application.js';
 import { ErreurValidation } from '../../../domain/errors.js';
-import type { CatalogueApplications } from '../../../application/catalogue-applications.js';
+import type {
+  CatalogueApplications,
+  DonneesApplication,
+} from '../../../application/catalogue-applications.js';
 
 export interface ContexteGraphQL {
   readonly catalogue: CatalogueApplications;
+}
+
+interface EntreeApplication {
+  nom: string;
+  responsableMetier: string;
+  statut: string;
+  descriptionCourte?: string | null | undefined;
+  criticiteMetier?: string | null | undefined;
+  techno?: string | null | undefined;
+  nombreUtilisateurs?: string | null | undefined;
+  urlProd?: string | null | undefined;
+  chefDeProjet?: string | null | undefined;
 }
 
 const builder = new SchemaBuilder<{ Context: ContexteGraphQL }>({});
@@ -29,6 +44,25 @@ async function traduireErreurs<T>(action: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Mappe une entrée GraphQL vers les données du domaine (champs vides omis). */
+function versDonnees(input: EntreeApplication): DonneesApplication {
+  return {
+    nom: input.nom,
+    responsableMetier: input.responsableMetier,
+    statut: input.statut as StatutCycleDeVie,
+    ...(input.descriptionCourte != null && { descriptionCourte: input.descriptionCourte }),
+    ...(input.criticiteMetier != null && {
+      criticiteMetier: input.criticiteMetier as CriticiteMetier,
+    }),
+    ...(input.techno != null && { techno: input.techno }),
+    ...(input.nombreUtilisateurs != null && {
+      nombreUtilisateurs: input.nombreUtilisateurs as NombreUtilisateurs,
+    }),
+    ...(input.urlProd != null && { urlProd: input.urlProd }),
+    ...(input.chefDeProjet != null && { chefDeProjet: input.chefDeProjet }),
+  };
+}
+
 const ApplicationType = builder.objectRef<Application>('Application').implement({
   fields: (t) => ({
     id: t.exposeID('id'),
@@ -44,7 +78,7 @@ const ApplicationType = builder.objectRef<Application>('Application').implement(
   }),
 });
 
-const CreerApplicationInput = builder.inputType('CreerApplicationInput', {
+const ApplicationInput = builder.inputType('ApplicationInput', {
   fields: (t) => ({
     nom: t.string({ required: true }),
     responsableMetier: t.string({ required: true }),
@@ -78,27 +112,20 @@ builder.mutationType({
   fields: (t) => ({
     creerApplication: t.field({
       type: ApplicationType,
-      args: { input: t.arg({ type: CreerApplicationInput, required: true }) },
-      resolve: (_root, args, ctx) => {
-        const { input } = args;
-        return traduireErreurs(() =>
-          ctx.catalogue.creerApplication({
-            nom: input.nom,
-            responsableMetier: input.responsableMetier,
-            statut: input.statut as StatutCycleDeVie,
-            ...(input.descriptionCourte != null && { descriptionCourte: input.descriptionCourte }),
-            ...(input.criticiteMetier != null && {
-              criticiteMetier: input.criticiteMetier as CriticiteMetier,
-            }),
-            ...(input.techno != null && { techno: input.techno }),
-            ...(input.nombreUtilisateurs != null && {
-              nombreUtilisateurs: input.nombreUtilisateurs as NombreUtilisateurs,
-            }),
-            ...(input.urlProd != null && { urlProd: input.urlProd }),
-            ...(input.chefDeProjet != null && { chefDeProjet: input.chefDeProjet }),
-          }),
-        );
+      args: { input: t.arg({ type: ApplicationInput, required: true }) },
+      resolve: (_root, args, ctx) =>
+        traduireErreurs(() => ctx.catalogue.creerApplication(versDonnees(args.input))),
+    }),
+    modifierApplication: t.field({
+      type: ApplicationType,
+      args: {
+        id: t.arg.id({ required: true }),
+        input: t.arg({ type: ApplicationInput, required: true }),
       },
+      resolve: (_root, args, ctx) =>
+        traduireErreurs(() =>
+          ctx.catalogue.modifierApplication(String(args.id), versDonnees(args.input)),
+        ),
     }),
   }),
 });

@@ -39,23 +39,33 @@ function versDomaine(ligne: LigneApplication): Application {
   };
 }
 
+function versColonnes(application: Application) {
+  return {
+    nom: application.nom,
+    statut: application.statut,
+    responsableMetier: application.responsableMetier,
+    descriptionCourte: application.descriptionCourte ?? null,
+    criticiteMetier: application.criticiteMetier ?? null,
+    techno: application.techno ?? null,
+    nombreUtilisateurs: application.nombreUtilisateurs ?? null,
+    urlProd: application.urlProd ?? null,
+    chefDeProjet: application.chefDeProjet ?? null,
+  };
+}
+
 export class RepositoryApplicationsPrisma implements ApplicationRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async enregistrer(application: Application): Promise<void> {
     await this.prisma.application.create({
-      data: {
-        id: application.id,
-        nom: application.nom,
-        statut: application.statut,
-        responsableMetier: application.responsableMetier,
-        descriptionCourte: application.descriptionCourte ?? null,
-        criticiteMetier: application.criticiteMetier ?? null,
-        techno: application.techno ?? null,
-        nombreUtilisateurs: application.nombreUtilisateurs ?? null,
-        urlProd: application.urlProd ?? null,
-        chefDeProjet: application.chefDeProjet ?? null,
-      },
+      data: { id: application.id, ...versColonnes(application) },
+    });
+  }
+
+  async mettreAJour(application: Application): Promise<void> {
+    await this.prisma.application.update({
+      where: { id: application.id },
+      data: versColonnes(application),
     });
   }
 

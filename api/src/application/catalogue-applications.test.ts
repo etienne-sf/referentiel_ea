@@ -121,4 +121,32 @@ describe('Catalogue des applications', () => {
 
     expect(toutes.map((a) => a.nom).sort()).toEqual(['CRM commercial', 'Outil de paie']);
   });
+
+  it('modifie une application existante', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const creee = await catalogue.creerApplication({ ...obligatoiresValides, nom: 'Ancien nom' });
+
+    const modifiee = await catalogue.modifierApplication(creee.id, {
+      ...obligatoiresValides,
+      nom: 'Nouveau nom',
+      statut: 'En décommissionnement',
+    });
+
+    expect(modifiee).toMatchObject({
+      id: creee.id,
+      nom: 'Nouveau nom',
+      statut: 'En décommissionnement',
+    });
+    const relue = await catalogue.applicationParId(creee.id);
+    expect(relue?.nom).toBe('Nouveau nom');
+  });
+
+  it('refuse une modification invalide', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const creee = await catalogue.creerApplication({ ...obligatoiresValides });
+
+    const promesse = catalogue.modifierApplication(creee.id, { ...obligatoiresValides, nom: '' });
+
+    await expect(promesse).rejects.toBeInstanceOf(ErreurValidation);
+  });
 });

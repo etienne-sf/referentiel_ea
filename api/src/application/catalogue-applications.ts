@@ -10,7 +10,7 @@ import {
 import { ErreurValidation } from '../domain/errors.js';
 import type { ApplicationRepository } from '../domain/ports/application-repository.js';
 
-export interface DonneesCreationApplication {
+export interface DonneesApplication {
   readonly nom: string;
   readonly responsableMetier: string;
   readonly statut: StatutCycleDeVie;
@@ -28,12 +28,13 @@ export interface DependancesCatalogue {
 }
 
 export interface CatalogueApplications {
-  creerApplication(donnees: DonneesCreationApplication): Promise<Application>;
+  creerApplication(donnees: DonneesApplication): Promise<Application>;
+  modifierApplication(id: string, donnees: DonneesApplication): Promise<Application>;
   applicationParId(id: string): Promise<Application | undefined>;
   listerApplications(): Promise<readonly Application[]>;
 }
 
-function valider(donnees: DonneesCreationApplication): void {
+function valider(donnees: DonneesApplication): void {
   const violations: string[] = [];
 
   if (!donnees.nom?.trim()) {
@@ -64,29 +65,38 @@ function valider(donnees: DonneesCreationApplication): void {
   }
 }
 
+function construire(id: string, donnees: DonneesApplication): Application {
+  return {
+    id,
+    nom: donnees.nom,
+    statut: donnees.statut,
+    responsableMetier: donnees.responsableMetier,
+    ...(donnees.descriptionCourte !== undefined && {
+      descriptionCourte: donnees.descriptionCourte,
+    }),
+    ...(donnees.criticiteMetier !== undefined && { criticiteMetier: donnees.criticiteMetier }),
+    ...(donnees.techno !== undefined && { techno: donnees.techno }),
+    ...(donnees.nombreUtilisateurs !== undefined && {
+      nombreUtilisateurs: donnees.nombreUtilisateurs,
+    }),
+    ...(donnees.urlProd !== undefined && { urlProd: donnees.urlProd }),
+    ...(donnees.chefDeProjet !== undefined && { chefDeProjet: donnees.chefDeProjet }),
+  };
+}
+
 export function creerCatalogueApplications(deps: DependancesCatalogue): CatalogueApplications {
   return {
     async creerApplication(donnees) {
       valider(donnees);
-
-      const application: Application = {
-        id: deps.genererId(),
-        nom: donnees.nom,
-        statut: donnees.statut,
-        responsableMetier: donnees.responsableMetier,
-        ...(donnees.descriptionCourte !== undefined && {
-          descriptionCourte: donnees.descriptionCourte,
-        }),
-        ...(donnees.criticiteMetier !== undefined && { criticiteMetier: donnees.criticiteMetier }),
-        ...(donnees.techno !== undefined && { techno: donnees.techno }),
-        ...(donnees.nombreUtilisateurs !== undefined && {
-          nombreUtilisateurs: donnees.nombreUtilisateurs,
-        }),
-        ...(donnees.urlProd !== undefined && { urlProd: donnees.urlProd }),
-        ...(donnees.chefDeProjet !== undefined && { chefDeProjet: donnees.chefDeProjet }),
-      };
-
+      const application = construire(deps.genererId(), donnees);
       await deps.repository.enregistrer(application);
+      return application;
+    },
+
+    async modifierApplication(id, donnees) {
+      valider(donnees);
+      const application = construire(id, donnees);
+      await deps.repository.mettreAJour(application);
       return application;
     },
 

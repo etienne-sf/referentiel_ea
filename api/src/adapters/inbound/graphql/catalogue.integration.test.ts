@@ -38,7 +38,7 @@ async function executer(query: string, variables?: Record<string, unknown>) {
 describe('API GraphQL du catalogue (intégration PostgreSQL)', () => {
   it('créer une application via GraphQL la rend récupérable par son identifiant', async () => {
     const creation = await executer(
-      `mutation ($input: CreerApplicationInput!) {
+      `mutation ($input: ApplicationInput!) {
          creerApplication(input: $input) { id nom statut responsableMetier }
        }`,
       { input: { nom: 'CRM commercial', responsableMetier: 'Jean Dupont', statut: 'En service' } },
@@ -63,10 +63,27 @@ describe('API GraphQL du catalogue (intégration PostgreSQL)', () => {
 
   it('remonte une erreur de validation GraphQL quand le nom est absent', async () => {
     const reponse = await executer(
-      `mutation ($input: CreerApplicationInput!) { creerApplication(input: $input) { id } }`,
+      `mutation ($input: ApplicationInput!) { creerApplication(input: $input) { id } }`,
       { input: { nom: '   ', responsableMetier: 'Jean Dupont', statut: 'En service' } },
     );
     expect(reponse.data?.creerApplication ?? null).toBeNull();
     expect(reponse.errors?.[0]?.extensions?.code).toBe('VALIDATION');
+  });
+
+  it('modifie une application via GraphQL', async () => {
+    const creation = await executer(
+      `mutation ($input: ApplicationInput!) { creerApplication(input: $input) { id } }`,
+      { input: { nom: 'Avant', responsableMetier: 'Jean Dupont', statut: 'En projet' } },
+    );
+    const id = creation.data.creerApplication.id as string;
+
+    const maj = await executer(
+      `mutation ($id: ID!, $input: ApplicationInput!) {
+         modifierApplication(id: $id, input: $input) { id nom statut }
+       }`,
+      { id, input: { nom: 'Après', responsableMetier: 'Jean Dupont', statut: 'En service' } },
+    );
+    expect(maj.errors).toBeUndefined();
+    expect(maj.data.modifierApplication).toEqual({ id, nom: 'Après', statut: 'En service' });
   });
 });

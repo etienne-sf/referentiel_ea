@@ -57,14 +57,20 @@ export const dataProvider = {
   },
   async create(_resource: string, params: { data: Record<string, unknown> }) {
     const data = await gql<{ creerApplication: unknown }>(
-      `mutation($input: CreerApplicationInput!) { creerApplication(input: $input) { ${CHAMPS} } }`,
+      `mutation($input: ApplicationInput!) { creerApplication(input: $input) { ${CHAMPS} } }`,
       { input: nettoyerEntree(params.data) },
     );
     return { data: data.creerApplication };
   },
+  async update(_resource: string, params: { id: unknown; data: Record<string, unknown> }) {
+    const data = await gql<{ modifierApplication: unknown }>(
+      `mutation($id: ID!, $input: ApplicationInput!) { modifierApplication(id: $id, input: $input) { ${CHAMPS} } }`,
+      { id: params.id, input: nettoyerEntree(params.data) },
+    );
+    return { data: data.modifierApplication };
+  },
   getMany: nonDisponible('getMany'),
   getManyReference: nonDisponible('getManyReference'),
-  update: nonDisponible('update'),
   updateMany: nonDisponible('updateMany'),
   delete: nonDisponible('delete'),
   deleteMany: nonDisponible('deleteMany'),

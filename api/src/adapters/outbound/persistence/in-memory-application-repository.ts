@@ -8,6 +8,10 @@ export class RepositoryApplicationsEnMemoire implements ApplicationRepository {
     this.#parId.set(application.id, application);
   }
 
+  async mettreAJour(application: Application): Promise<void> {
+    this.#parId.set(application.id, application);
+  }
+
   async parId(id: string): Promise<Application | undefined> {
     return this.#parId.get(id);
   }
