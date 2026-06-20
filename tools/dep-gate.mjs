@@ -46,59 +46,71 @@ function readAllowlist() {
 /** Extrait les noms de packages d'une commande d'installation, ou null si ce n'en est pas une. */
 function extractPackages(command) {
   if (!command || typeof command !== 'string') return null;
-  // Découpe grossière en tokens (suffisant : on ne valide pas, on détecte).
-  const tokens = command
-    .replace(/[()&|;]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-
-  const managers = new Set(['pnpm', 'npm', 'yarn', 'bun']);
+  const managers = new Set(['pnpm', 'npm', 'yarn', 'bun', 'corepack']);
   const addVerbs = new Set(['add', 'install', 'i']);
+  const nomPackageRe = /^(@[a-z0-9-~][a-z0-9._~-]*\/)?[a-z0-9-~][a-z0-9._~-]*$/i;
 
-  // Cherche un gestionnaire suivi (éventuellement après `corepack`/flags) d'un verbe d'ajout.
-  let pmIdx = -1;
-  for (let k = 0; k < tokens.length; k++) {
-    const base = tokens[k].split(/[\\/]/).pop(); // gère chemins type C:\...\pnpm
-    if (managers.has(base) || managers.has(base.replace(/@.*/, ''))) {
-      pmIdx = k;
-      break;
-    }
-  }
-  if (pmIdx === -1) return null;
+  // Découpe en segments séparés par les opérateurs shell (pipe, &&, ||, ;, &, newline)
+  // pour ne pas confondre les arguments d'install avec une commande suivante.
+  const segments = command.split(/\|\||&&|[|;&\n]/);
 
-  // Trouve le verbe d'ajout après le gestionnaire.
-  let verbIdx = -1;
-  for (let k = pmIdx + 1; k < tokens.length; k++) {
-    if (addVerbs.has(tokens[k])) {
-      verbIdx = k;
-      break;
-    }
-    if (!tokens[k].startsWith('-')) break; // un autre sous-commande : pas un add
-  }
-  if (verbIdx === -1) return null;
+  let found = null;
+  for (const segment of segments) {
+    const tokens = segment.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) continue;
 
-  const rest = tokens.slice(verbIdx + 1);
-  const pkgs = [];
-  for (const tok of rest) {
-    if (tok.startsWith('-')) continue; // flags
-    if (/^[./~]/.test(tok) || isAbsolute(tok)) continue; // chemins locaux
-    if (/^(file|link|git|git\+|https?|github|workspace):/.test(tok)) continue; // sources non-registre
-    if (tok.includes('/') && !tok.startsWith('@')) continue; // chemins / repos github (owner/repo)
-    // Normalise scope@version -> nom
-    let name = tok;
-    if (name.startsWith('@')) {
-      const slash = name.indexOf('/');
-      if (slash === -1) continue;
-      const at = name.indexOf('@', slash);
-      name = at === -1 ? name : name.slice(0, at);
-    } else {
-      const at = name.indexOf('@');
-      name = at === -1 ? name : name.slice(0, at);
+    // Localise un gestionnaire de packages.
+    let pmIdx = -1;
+    for (let k = 0; k < tokens.length; k++) {
+      const base = tokens[k].split(/[\\/]/).pop().replace(/@.*/, '');
+      if (managers.has(base)) {
+        pmIdx = k;
+        break;
+      }
     }
-    if (name) pkgs.push(name);
+    if (pmIdx === -1) continue;
+
+    // Localise le verbe d'ajout (add/install/i) après le gestionnaire.
+    let verbIdx = -1;
+    for (let k = pmIdx + 1; k < tokens.length; k++) {
+      if (addVerbs.has(tokens[k])) {
+        verbIdx = k;
+        break;
+      }
+      const base = tokens[k].split(/[\\/]/).pop().replace(/@.*/, '');
+      if (!tokens[k].startsWith('-') && !managers.has(base)) break; // autre sous-commande
+    }
+    if (verbIdx === -1) continue;
+
+    const pkgs = [];
+    for (const tok of tokens.slice(verbIdx + 1)) {
+      if (tok.startsWith('-')) continue; // flags
+      if (/[<>]/.test(tok)) continue; // redirections shell (2>&1, >, >>…)
+      if (/^[./~]/.test(tok) || isAbsolute(tok)) continue; // chemins locaux
+      if (/^(file|link|git|git\+|https?|github|workspace|npm|portal|catalog):/.test(tok)) continue;
+      if (tok.includes('/') && !tok.startsWith('@')) continue; // owner/repo ou chemins
+
+      // Normalise nom@version / @scope/nom@version -> nom.
+      let name = tok;
+      if (name.startsWith('@')) {
+        const slash = name.indexOf('/');
+        if (slash === -1) continue;
+        const at = name.indexOf('@', slash + 1);
+        name = at === -1 ? name : name.slice(0, at);
+      } else {
+        const at = name.indexOf('@');
+        name = at === -1 ? name : name.slice(0, at);
+      }
+      if (!nomPackageRe.test(name)) continue; // pas une forme de nom de package -> ignoré
+
+      pkgs.push(name);
+    }
+
+    // `pnpm install` sans package = depuis le lockfile (déjà vérifié) -> liste vide -> allow.
+    found = found === null ? pkgs : found.concat(pkgs);
   }
-  // `pnpm install` sans package = depuis le lockfile (déjà vérifié) -> laisser passer.
-  return pkgs;
+
+  return found;
 }
 
 async function fetchJson(url) {
@@ -118,8 +130,10 @@ async function fetchJson(url) {
 /** Vérifie un package ; renvoie un message d'échec ou null si OK. */
 async function vet(name) {
   const meta = await fetchJson(`https://registry.npmjs.org/${name.replace('/', '%2F')}`);
-  if (meta.status === 404) return `« ${name} » n'existe pas sur le registre npm (hallucination probable / slopsquatting).`;
-  if (meta.status === 0 || !meta.body) return `« ${name} » : impossible de vérifier auprès du registre npm (réseau). Bloqué par sécurité.`;
+  if (meta.status === 404)
+    return `« ${name} » n'existe pas sur le registre npm (hallucination probable / slopsquatting).`;
+  if (meta.status === 0 || !meta.body)
+    return `« ${name} » : impossible de vérifier auprès du registre npm (réseau). Bloqué par sécurité.`;
 
   const created = meta.body?.time?.created;
   if (created) {
@@ -129,7 +143,9 @@ async function vet(name) {
     }
   }
 
-  const dl = await fetchJson(`https://api.npmjs.org/downloads/point/last-week/${name.replace('/', '%2F')}`);
+  const dl = await fetchJson(
+    `https://api.npmjs.org/downloads/point/last-week/${name.replace('/', '%2F')}`,
+  );
   const weekly = dl.body?.downloads ?? 0;
   if (weekly < MIN_WEEKLY_DOWNLOADS) {
     return `« ${name} » : ${weekly} téléchargements/semaine (< ${MIN_WEEKLY_DOWNLOADS}) : réputation insuffisante.`;

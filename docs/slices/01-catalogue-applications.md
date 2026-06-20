@@ -12,23 +12,23 @@ Application logique métier (voir `CONTEXT.md` et `docs/adr/0001`). Une IHM perm
 
 ### Attributs
 
-| Attribut | Type | Obligatoire | Notes |
-|---|---|---|---|
-| Identifiant | id technique stable | oui (généré) | clé du référentiel, immuable |
-| Nom | texte | **oui** | nom perçu par le métier |
-| Description courte | texte | non | « à quoi ça sert » en une phrase |
-| Statut de cycle de vie | liste fermée | **oui** | `En projet` · `En service` · `En décommissionnement` · `Décommissionnée` |
-| Criticité métier | liste fermée | non | `Critique` · `Importante` · `Standard` |
-| Techno | texte libre | non | documentaire, non agrégeable (assumé) |
-| Nombre d'utilisateurs | liste fermée | non | `1–10` · `11–100` · `101–1 000` · `> 1 000` |
-| URL de prod | texte (URL) | non | |
+| Attribut               | Type                | Obligatoire  | Notes                                                                    |
+| ---------------------- | ------------------- | ------------ | ------------------------------------------------------------------------ |
+| Identifiant            | id technique stable | oui (généré) | clé du référentiel, immuable                                             |
+| Nom                    | texte               | **oui**      | nom perçu par le métier                                                  |
+| Description courte     | texte               | non          | « à quoi ça sert » en une phrase                                         |
+| Statut de cycle de vie | liste fermée        | **oui**      | `En projet` · `En service` · `En décommissionnement` · `Décommissionnée` |
+| Criticité métier       | liste fermée        | non          | `Critique` · `Importante` · `Standard`                                   |
+| Techno                 | texte libre         | non          | documentaire, non agrégeable (assumé)                                    |
+| Nombre d'utilisateurs  | liste fermée        | non          | `1–10` · `11–100` · `101–1 000` · `> 1 000`                              |
+| URL de prod            | texte (URL)         | non          |                                                                          |
 
 ### Responsabilités (champs structurés, axe métier / SI)
 
-| Responsabilité | Axe | Cardinalité | Stockage v1 |
-|---|---|---|---|
+| Responsabilité     | Axe    | Cardinalité                    | Stockage v1           |
+| ------------------ | ------ | ------------------------------ | --------------------- |
 | Responsable métier | métier | **exactement 1** (obligatoire) | nom d'acteur en texte |
-| Chef de projet | SI | 0..1 | nom d'acteur en texte |
+| Chef de projet     | SI     | 0..1                           | nom d'acteur en texte |
 
 Le jeu de responsabilités est extensible (ex. Architecte plus tard). Pas d'entité Acteur ni d'organisation en v1.
 

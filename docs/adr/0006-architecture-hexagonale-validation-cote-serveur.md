@@ -21,6 +21,7 @@ Bénéfices retenus : patron **uniforme** réappliqué à l'identique par l'IA �
 **Les règles de l'IHM sont exclusivement des aides à la saisie et du confort ; elles ne sont en aucun cas les règles de validation des données. Le back-end est le seul dépositaire des règles de validation.**
 
 Conséquences :
+
 - Toute validation métier (champs obligatoires, appartenance aux listes fermées, cardinalités des responsabilités…) est implémentée et **fait foi** dans le `domain/` du back-end.
 - Les validations de React-Admin sont de pures aides UX ; l'API GraphQL **re-valide systématiquement** et reste la source de vérité. Les erreurs renvoyées par l'API doivent remonter proprement dans l'IHM.
-- Aucune règle métier ne doit exister *uniquement* côté front.
+- Aucune règle métier ne doit exister _uniquement_ côté front.

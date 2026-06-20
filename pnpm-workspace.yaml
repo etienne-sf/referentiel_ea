@@ -1,7 +1,18 @@
 packages:
   - api
   - web
+  - e2e
   - packages/*
+
+# Scripts de build de dépendances explicitement autorisés (ADR 0004).
+# Tout le reste est bloqué par défaut (pnpm 11).
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
 
 # Cooldown anti-slopsquatting (ADR 0004) : n'installer que des versions publiées
 # depuis au moins 15 jours. 15 j = 15 * 24 * 60 = 21600 minutes.

@@ -1,0 +1,43 @@
+name: ea-e2e
+
+# Pile éphémère pour les tests E2E Playwright : ports isolés (n'entre pas en
+# conflit avec la recette 8080/4000) et base en tmpfs (aucune persistance →
+# état frais et déterministe à chaque run).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: referentiel
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/referentiel?schema=public
+      PORT: '4000'
+    ports:
+      - '4010:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:4010/graphql
+    ports:
+      - '8090:80'
+    depends_on:
+      - api

@@ -1,13 +1,13 @@
 # Méthode de développement
 
-Ce projet est construit par une **IA (Claude Code)** sous la **supervision** d'un porteur qui ne relit pas l'implémentation. La méthode est conçue pour que la qualité ne dépende pas de cette relecture, mais de garde-fous automatiques et de surfaces de contrôle que le porteur *peut* juger.
+Ce projet est construit par une **IA (Claude Code)** sous la **supervision** d'un porteur qui ne relit pas l'implémentation. La méthode est conçue pour que la qualité ne dépende pas de cette relecture, mais de garde-fous automatiques et de surfaces de contrôle que le porteur _peut_ juger.
 
 Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` et le vocabulaire dans `CONTEXT.md`.
 
 ## Principes
 
 1. **Avancer par tranches (slices) de valeur.** Un sujet énorme (le référentiel d'EA complet) se construit une capacité à la fois. Slice 1 : le catalogue des applications (`docs/slices/01-catalogue-applications.md`).
-2. **Le domaine d'abord.** On modélise le vocabulaire (`CONTEXT.md`) et on tranche les décisions structurantes (ADR) *avant* d'écrire le code. On grille les ambiguïtés (skill `grilling`) et on sharpen la langue (skill `domain-modeling`).
+2. **Le domaine d'abord.** On modélise le vocabulaire (`CONTEXT.md`) et on tranche les décisions structurantes (ADR) _avant_ d'écrire le code. On grille les ambiguïtés (skill `grilling`) et on sharpen la langue (skill `domain-modeling`).
 3. **Les tests sont la surface de supervision.** Le porteur ne relit pas le JS ; il relit des **tests écrits comme des specs de comportement en langage métier**. Un test illisible est un défaut.
 4. **Le back-end fait autorité.** Toute règle de validation vit côté serveur ; l'IHM n'offre que des aides à la saisie (ADR 0006).
 5. **Garde-fous automatiques contre le code IA.** Chaîne de types compilée de bout en bout (ADR 0003) ; gouvernance des dépendances anti-slopsquatting imposée par le harnais (ADR 0004).
@@ -28,10 +28,11 @@ Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` 
 6. **PR** vers `main` ; la CI exécute typecheck, lint, les 2 niveaux de tests, Socket/OSV, gate dépendances.
 7. **Validation du porteur** : tests (specs) + diff dépendances + **test manuel en recette** → **merge**.
 
-## Tests (ADR 0007)
+## Tests (ADR 0007, 0009)
 
 - **Niveau 1** — domaine + cas d'usage, rapides, repository **en mémoire**. Gros du volume, règles métier.
 - **Niveau 2** — intégration via l'**API GraphQL** contre un **vrai PostgreSQL** (Testcontainers), assertions à travers l'API. Non négociable : attrape les bugs IA de la persistance.
+- **Niveau 3 — IHM** : tests **E2E Playwright** (vrai navigateur) contre une **pile dockerisée éphémère** (`docker-compose.e2e.yml`, base en tmpfs). Attrape les comportements navigateur + pile complète (rendu, navigation, pagination) et sert de vérification visuelle.
 
 ## Dépendances (ADR 0004)
 

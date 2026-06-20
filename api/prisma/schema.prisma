@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Catalogue des applications (slice 1). Les listes fermées (statut, criticité,
+// nombre d'utilisateurs) sont stockées en texte : la validation fait autorité
+// dans le domaine côté serveur (ADR 0006), pas dans le schéma de base.
+model Application {
+  id                 String  @id
+  nom                String
+  statut             String
+  responsableMetier  String
+  descriptionCourte  String?
+  criticiteMetier    String?
+  techno             String?
+  nombreUtilisateurs String?
+  urlProd            String?
+  chefDeProjet       String?
+
+  @@map("application")
+}
