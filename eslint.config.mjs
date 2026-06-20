@@ -1,0 +1,44 @@
+import eslint from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.prisma/**',
+      'api/prisma/migrations/**',
+      '**/*.config.*',
+    ],
+  },
+  eslint.configs.recommended,
+  {
+    // Code source TypeScript : base recommandée + règles type-aware ciblées
+    // sur la sécurité asynchrone (le point faible du code généré par IA).
+    files: ['api/src/**/*.ts', 'web/src/**/*.{ts,tsx}'],
+    extends: [tseslint.configs.recommended],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+    },
+  },
+  {
+    // Scripts Node simples (hook de gouvernance) : pas de type-checking.
+    files: ['tools/**/*.mjs'],
+    languageOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2024,
+      globals: { ...globals.node, fetch: 'readonly', AbortController: 'readonly' },
+    },
+  },
+  prettier,
+);

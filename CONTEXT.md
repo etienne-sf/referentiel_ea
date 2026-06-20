@@ -5,7 +5,7 @@ Référentiel destiné à enregistrer l'ensemble des informations du Système d'
 ## Language
 
 **Application**:
-Une application *logique métier* : un système nommé, perçu par le métier, qui rend un ensemble cohérent de fonctions, indépendamment de son déploiement et du produit logiciel sous-jacent. Son identité suit l'**unité fonctionnelle**, opérationnalisée par le test du « remplaçable indépendamment » : c'est le plus petit ensemble de fonctions qu'un responsable métier reconnaîtrait comme « son » application et pourrait faire remplacer sans toucher au reste. (Ex. : « SAP » servant Finance, RH et Logistique = 3 applications.)
+Une application _logique métier_ : un système nommé, perçu par le métier, qui rend un ensemble cohérent de fonctions, indépendamment de son déploiement et du produit logiciel sous-jacent. Son identité suit l'**unité fonctionnelle**, opérationnalisée par le test du « remplaçable indépendamment » : c'est le plus petit ensemble de fonctions qu'un responsable métier reconnaîtrait comme « son » application et pourrait faire remplacer sans toucher au reste. (Ex. : « SAP » servant Finance, RH et Logistique = 3 applications.)
 _Avoid_: Produit logiciel (niveau éditeur, ex. « SAP »), Composant applicatif (brique déployable ArchiMate), Instance déployée (installation dans un environnement), Unité budgétaire (objet de coût).
 
 **Unité budgétaire**:

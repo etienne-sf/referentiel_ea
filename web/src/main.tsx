@@ -4,7 +4,7 @@ import { App } from './App';
 
 const racine = document.getElementById('root');
 if (!racine) {
-  throw new Error("Élément racine introuvable.");
+  throw new Error('Élément racine introuvable.');
 }
 
 ReactDOM.createRoot(racine).render(

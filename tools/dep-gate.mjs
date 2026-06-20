@@ -130,8 +130,10 @@ async function fetchJson(url) {
 /** Vérifie un package ; renvoie un message d'échec ou null si OK. */
 async function vet(name) {
   const meta = await fetchJson(`https://registry.npmjs.org/${name.replace('/', '%2F')}`);
-  if (meta.status === 404) return `« ${name} » n'existe pas sur le registre npm (hallucination probable / slopsquatting).`;
-  if (meta.status === 0 || !meta.body) return `« ${name} » : impossible de vérifier auprès du registre npm (réseau). Bloqué par sécurité.`;
+  if (meta.status === 404)
+    return `« ${name} » n'existe pas sur le registre npm (hallucination probable / slopsquatting).`;
+  if (meta.status === 0 || !meta.body)
+    return `« ${name} » : impossible de vérifier auprès du registre npm (réseau). Bloqué par sécurité.`;
 
   const created = meta.body?.time?.created;
   if (created) {
@@ -141,7 +143,9 @@ async function vet(name) {
     }
   }
 
-  const dl = await fetchJson(`https://api.npmjs.org/downloads/point/last-week/${name.replace('/', '%2F')}`);
+  const dl = await fetchJson(
+    `https://api.npmjs.org/downloads/point/last-week/${name.replace('/', '%2F')}`,
+  );
   const weekly = dl.body?.downloads ?? 0;
   if (weekly < MIN_WEEKLY_DOWNLOADS) {
     return `« ${name} » : ${weekly} téléchargements/semaine (< ${MIN_WEEKLY_DOWNLOADS}) : réputation insuffisante.`;

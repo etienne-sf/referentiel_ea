@@ -46,7 +46,9 @@ function valider(donnees: DonneesCreationApplication): void {
     violations.push(`Le statut « ${donnees.statut} » n'appartient pas à la liste autorisée.`);
   }
   if (donnees.criticiteMetier !== undefined && !CRITICITES.includes(donnees.criticiteMetier)) {
-    violations.push(`La criticité « ${donnees.criticiteMetier} » n'appartient pas à la liste autorisée.`);
+    violations.push(
+      `La criticité « ${donnees.criticiteMetier} » n'appartient pas à la liste autorisée.`,
+    );
   }
   if (
     donnees.nombreUtilisateurs !== undefined &&
@@ -72,7 +74,9 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
         nom: donnees.nom,
         statut: donnees.statut,
         responsableMetier: donnees.responsableMetier,
-        ...(donnees.descriptionCourte !== undefined && { descriptionCourte: donnees.descriptionCourte }),
+        ...(donnees.descriptionCourte !== undefined && {
+          descriptionCourte: donnees.descriptionCourte,
+        }),
         ...(donnees.criticiteMetier !== undefined && { criticiteMetier: donnees.criticiteMetier }),
         ...(donnees.techno !== undefined && { techno: donnees.techno }),
         ...(donnees.nombreUtilisateurs !== undefined && {
