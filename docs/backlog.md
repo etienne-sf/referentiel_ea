@@ -1,113 +1,46 @@
-# Backlog & vision cible — Référentiel d'Architecture d'Entreprise
+# Backlog — Référentiel d'Architecture d'Entreprise
 
-Vision : référencer **l'ensemble des sujets de l'architecture d'un SI**, comme un graphe relié (applications, capacités, processus, interfaces, données, technique, projets, coûts, risques).
+L'**itinéraire de réalisation** : la liste priorisée des items qui couvrent, **morceau par morceau**, le périmètre décrit dans [`vision-cible.md`](./vision-cible.md).
 
-Ce backlog s'appuie sur les référentiels établis :
+Chaque item indique **ce qu'il livre** du périmètre (références **A1…A9** / **B1…B13** de la vision cible) et sa **valeur**.
 
-- **ArchiMate 3** — couches Stratégie / Métier / Application / Technologie & Physique, plus les transverses Motivation et Mise en œuvre & migration.
-- **TOGAF** — domaines **BDAT** (Business, Data, Application, Technology), métamodèle de contenu, dépôt d'architecture, traçabilité / analyse d'impact / analyse d'écarts.
-- **Urbanisation des SI** — couches métier / fonctionnelle / applicative / technique, découpage zones / quartiers / îlots.
-- **Outils du marché** (LeanIX, Ardoq, MEGA/HOPEX) — gestion de portefeuille applicatif (APM), cartographie de capacités, scoring de cycle de vie, heatmaps, roadmaps, coûts/TCO, intégrations.
+> Statuts : ✅ Fait · 🎯 Suivant · ⏳ Plus tard
 
-> Légende : ✅ livré · 🎯 prochaine priorité · ⏳ plus tard
+## ✅ Faits
 
----
+| Item                                                                                                    | Livre (périmètre)         | Valeur                                |
+| ------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
+| **Catalogue des applications** (créer / lister / consulter / éditer ; décommissionnement via le statut) | A4 (Application)          | quick win, fondation du graphe        |
+| **Intégration continue** (GitHub Actions : qualité, tests, e2e, audit)                                  | transverse (qualité auto) | garde-fous automatiques sur chaque PR |
+| **Pas de suppression physique** (`docs/adr/0010` : barre Save-only, garde-fou E2E)                      | B5 (gouvernance)          | historique préservé                   |
+| **Documentation utilisateur** (démarrage : catalogue)                                                   | B12 (documentation)       | usage tracé, complété à chaque slice  |
 
-## Partie A — Le graphe : entités & relations à référencer
+## 🎯 Suivant
 
-### A1. Motivation & Stratégie (le « pourquoi »)
+| Item                                     | Livre (périmètre)                           | Valeur                                                        |
+| ---------------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| **Interfaces / flux** entre applications | A4 (Interfaces) ; amorce B2 (cartographies) | 1ʳᵉ **cartographie applicative** (le graphe prend vie)        |
+| **Objets métier**                        | A2 (objets métier)                          | socle du **contenu des flux** et des **contrats d'interface** |
 
-- Parties prenantes, enjeux/drivers, **objectifs**, **principes d'architecture**, exigences, contraintes.
-- **Capacités métier** (capability map, maturité, santé) — pivot de l'EA moderne.
-- **Chaînes de valeur** (value streams) → étapes → capacités contributrices.
+## ⏳ Plus tard
 
-### A2. Métier (couche Business / couche métier)
+| Item                                                                      | Livre (périmètre)    | Valeur                                                         |
+| ------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
+| **Capacités métier** + lien application ↔ capacité                        | A1 ; A4 (couverture) | **couverture & écarts** (objectif annoncé)                     |
+| **Acteurs & organisation**                                                | A2                   | **agrégation** des responsables (objectif annoncé)             |
+| **Processus / chaînes de valeur**                                         | A2 ; A1              | complète la couche métier                                      |
+| **Authentification / habilitations (RBAC)**                               | B6                   | accès différenciés (après plusieurs domaines — décision prise) |
+| **Technique & déploiements**                                              | A6                   | couche technique du graphe                                     |
+| **Données / information**                                                 | A5                   | objets de données, master data, lineage                        |
+| **Projets & roadmap**                                                     | A7                   | trajectoires AS-IS / TO-BE                                     |
+| **Coûts / TCO**                                                           | A8                   | rationalisation du parc                                        |
+| **Sécurité / risque / conformité**                                        | A9                   | GRC                                                            |
+| **Visualisations, heatmaps, analyse d'impact, import/export, dashboards** | B2, B3, B7, B9       | exploitation du graphe                                         |
+| **Traduction française (i18n)**                                           | B13                  | confort d'usage                                                |
 
-- **Acteurs & rôles**, **organisation / unités organisationnelles** (tire l'agrégation « responsable métier de domaine »).
-- **Processus métier**, activités, **événements**.
-- **Fonctions métier**, **services métier**, produits.
-- **Objets métier** / concepts d'information — **base du contenu des flux et des contrats d'interface** ; contrats & conventions de service (SLA).
+## Principes de séquencement
 
-### A3. Fonctionnel (couche d'urbanisation : zones / quartiers / îlots)
-
-- **Blocs fonctionnels** structurant le SI (indépendants des applications).
-- Services fonctionnels ; couverture processus ↔ fonction.
-
-### A4. Applicatif (couche Application) — **où nous sommes**
-
-- **Application** ✅ (catalogue, slice 1).
-- **Interfaces / flux d'échange** entre applications (contenu décrit par les **objets métier**, sens, fréquence, protocole) ; les objets métier servent aussi à définir les **contrats d'interface**.
-- **Composants / modules applicatifs**, **services applicatifs** (API exposées).
-- **Couverture** application ↔ fonction / capacité (active heatmaps & écarts).
-- Cycle de vie applicatif ✅ (statut) ; versions.
-
-### A5. Données / Information (TOGAF Data Architecture)
-
-- **Entités / objets de données**, modèles conceptuels.
-- **Données de référence** (master data), classification (sensibilité, RGPD), **data ownership**, lineage.
-
-### A6. Technique & Technologie (couche Technology & Physical / couche technique)
-
-- **Produits logiciels** (niveau « éditeur » : SAP, Salesforce…) & technologies/stacks.
-- **Nœuds, serveurs, environnements** (prod, recette…), services cloud.
-- **Sites / localisations**, réseaux.
-- **Déploiements** : application ↔ nœud technique.
-
-### A7. Mise en œuvre & migration (TOGAF ADM / ArchiMate Implementation)
-
-- **Projets / programmes**, initiatives.
-- **Roadmap**, plans de transition **AS-IS / TO-BE**, jalons (plateaux), écarts (gaps).
-- Lien projet ↔ applications / capacités impactées.
-
-### A8. Coût & finance (APM)
-
-- **Coûts / TCO** par application, **unités budgétaires** (déjà identifié dans `CONTEXT.md`), contrats / licences fournisseurs.
-- Rationalisation : redondances fonctionnelles, candidats au décommissionnement.
-
-### A9. Sécurité, risque & conformité (GRC)
-
-- **Risques**, contrôles, conformité (RGPD…), **criticité** ✅, classification, continuité d'activité.
-
----
-
-## Partie B — Capacités transverses de l'outil
-
-- **Moteur de graphe & relations typées** — tout est relié ; fondation de l'analyse.
-- **Cartographies & visualisations** — vues par couche (métier/fonctionnel/applicatif/technique), diagrammes de flux, **heatmaps** (criticité, dette technique, couverture des capacités), **matrices** (ex. application × capacité, application × donnée), graphes interactifs.
-- **Analyse d'impact & d'écarts** — « si je décommissionne X, qu'est-ce qui casse ? », gap analysis AS-IS/TO-BE.
-- **Cycle de vie & dimension temporelle** — états dans le temps, plateaux, vue « à une date ».
-- **Gouvernance & qualité des données** — complétude des fiches, ownership, revue périodique, workflows de validation, **historique/audit** (qui a changé quoi, versioning). **Aucune suppression physique** : suppression logique uniquement (`docs/adr/0010`).
-- **Habilitations (RBAC)** — rôles d'accès différenciés (déjà identifié, slice futur).
-- **Import / export & intégrations** — import Excel/CSV (amorçage), connecteurs (CMDB, cloud, SAP, découverte), **API** (GraphQL ✅), export (Excel, **ArchiMate Open Exchange Format**, diagrammes).
-- **Recherche & requêtage** — recherche transverse, requêtes sur le graphe, filtres.
-- **Tableaux de bord & reporting** — indicateurs de parc, dette technique, couverture des capacités, coûts.
-- **Collaboration** — commentaires, notifications, campagnes de mise à jour (crowdsourcing des fiches).
-- **Standards & interopérabilité** — alignement métamodèle ArchiMate / TOGAF, formats d'échange.
-- **Documentation utilisateur** — guide décrivant **l'existant**, complété **au fur et à mesure** des slices ; à terme, possibilité de rattacher de la documentation aux éléments du référentiel.
-- **i18n** (français).
-
----
-
-## Partie C — Trajectoire proposée (slices)
-
-Chaque slice ajoute un morceau du graphe **et** la valeur d'usage associée, en respectant la méthode incrémentale.
-
-| Slice | Contenu                                                                                            | Pourquoi cet ordre                              |
-| ----- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| 1 ✅  | **Application** (catalogue, CRD + édition ; décommissionnement via le statut)                      | quick win, fondation du graphe                  |
-| ✅    | **Cohérence ADR 0010** : retrait du bouton « Supprimer » (suppression physique interdite)          | fait (PR #3)                                    |
-| 🎯    | **Documentation utilisateur** (démarrage) — décrit l'existant, complétée à chaque slice            | tracer l'usage dès maintenant                   |
-| 2     | **Interfaces / flux** entre applications (contenu décrit par les objets métier)                    | 1ʳᵉ relation → 1ʳᵉ **cartographie applicative** |
-| 3     | **Objets métier** — base du **contenu des flux** et des **contrats d'interface**                   | socle sémantique des échanges                   |
-| 4     | **Capacités métier** + lien application ↔ capacité                                                 | couverture & écarts (objectif annoncé)          |
-| 5     | **Acteurs & organisation**                                                                         | agrégation des responsables (objectif annoncé)  |
-| 6     | **Processus métier / chaînes de valeur**                                                           | complète la couche métier                       |
-| 7     | **Authentification / habilitations (RBAC)**                                                        | après plusieurs domaines (décision prise)       |
-| ⏳    | Technique & déploiements · Données · Projets & roadmap · Coûts/TCO · GRC                           | reste du graphe                                 |
-| ⏳    | Capacités outil transverses : visualisations/heatmaps, analyse d'impact, import/export, dashboards | montent en puissance                            |
-
-### Principes de séquencement
-
-- **Le graphe avant les vues** : d'abord les entités et relations, puis les cartographies/heatmaps qui les exploitent.
+- **Le graphe avant les vues** : d'abord les entités et relations, puis les cartographies / heatmaps qui les exploitent.
 - **Chaque relation débloque une analyse** : interfaces → carto applicative ; capacités → couverture/écarts ; projets → roadmap/impact.
-- L'**IHM dédiée** (visualisations de graphe) attendra une cible stable (cf. `docs/adr/0005`).
+- **Chaque slice met à jour** : les tests (specs), `CONTEXT.md` / ADR, et `docs/utilisateur/` (Definition of Done, `docs/adr/0008`).
+- L'**IHM dédiée** (visualisations de graphe) attendra une cible stable (`docs/adr/0005`).

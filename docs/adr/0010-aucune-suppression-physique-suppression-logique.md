@@ -9,7 +9,7 @@ Aucun élément du référentiel n'est jamais **supprimé physiquement**. L'hist
 
 - Un référentiel d'EA est la **mémoire du SI dans le temps** : l'analyse d'impact, les audits et la question « qu'est-ce qui existait à telle date ? » exigent l'historique. Une suppression physique détruit cette **traçabilité**, valeur fondamentale de l'EA (cf. TOGAF).
 - La suppression logique **préserve les relations** pour l'analyse d'impact : une application décommissionnée peut rester référencée par des flux ou projets historiques.
-- Cohérent avec les **données persistées en recette** (`docs/adr/0008`) et la future fonction d'**audit / versioning** (cf. `docs/backlog.md`).
+- Cohérent avec les **données persistées en recette** (`docs/adr/0008`) et la future fonction d'**audit / versioning** (cf. `docs/vision-cible.md`, B5).
 
 ## Conséquences
 
