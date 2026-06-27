@@ -78,4 +78,14 @@ describe('Application–capability coverage', () => {
       ErreurValidation,
     );
   });
+
+  it('lists application ids for a capability', async () => {
+    const { catalog, coverage } = setup(['app-1', 'app-2']);
+    const cap = await catalog.createCapability({ name: 'Billing' });
+    await coverage.linkApplicationToCapability('app-1', cap.sysId);
+    await coverage.linkApplicationToCapability('app-2', cap.sysId);
+
+    const ids = await coverage.applicationIdsForCapability(cap.sysId);
+    expect([...ids].sort()).toEqual(['app-1', 'app-2']);
+  });
 });

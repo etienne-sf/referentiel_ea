@@ -20,4 +20,8 @@ export class InMemoryCoverageRepository implements CoverageRepository {
     }
     return counts;
   }
+
+  async applicationIdsForCapability(capabilityId: string): Promise<readonly string[]> {
+    return [...(this.#applicationsByCapability.get(capabilityId) ?? new Set<string>())];
+  }
 }

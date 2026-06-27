@@ -11,9 +11,20 @@ import type {
   CatalogueApplications,
   DonneesApplication,
 } from '../../../application/catalogue-applications.js';
+import type {
+  CapabilityCatalog,
+  CapabilityInput as CapabilityInputData,
+} from '../../../application/capability-catalog.js';
+import type {
+  ApplicationCapabilityCoverage,
+  CoverageEntry,
+} from '../../../application/application-capability-coverage.js';
+import type { Capability } from '../../../domain/capability.js';
 
 export interface ContexteGraphQL {
   readonly catalogue: CatalogueApplications;
+  readonly capabilityCatalog: CapabilityCatalog;
+  readonly coverage: ApplicationCapabilityCoverage;
 }
 
 interface EntreeApplication {
@@ -129,5 +140,124 @@ builder.mutationType({
     }),
   }),
 });
+
+// --- Capacités métier (anglais) ---
+
+const CapabilityType = builder.objectRef<Capability>('Capability').implement({
+  fields: (t) => ({
+    sysId: t.exposeID('sysId'),
+    number: t.exposeString('number'),
+    name: t.exposeString('name'),
+    description: t.exposeString('description', { nullable: true }),
+    parentId: t.exposeID('parentId', { nullable: true }),
+    sysModCount: t.exposeInt('sysModCount'),
+    sysCreatedOn: t.string({ resolve: (capability) => capability.sysCreatedOn.toISOString() }),
+    sysUpdatedOn: t.string({ resolve: (capability) => capability.sysUpdatedOn.toISOString() }),
+    applicationIds: t.field({
+      type: ['ID'],
+      resolve: (capability, _args, ctx) =>
+        ctx.coverage.applicationIdsForCapability(capability.sysId),
+    }),
+  }),
+});
+
+const CapabilityInput = builder.inputType('CapabilityInput', {
+  fields: (t) => ({
+    name: t.string({ required: true }),
+    description: t.string({ required: false }),
+    parentId: t.id({ required: false }),
+  }),
+});
+
+const CoverageEntryType = builder.objectRef<CoverageEntry>('CoverageEntry').implement({
+  fields: (t) => ({
+    capability: t.field({ type: CapabilityType, resolve: (entry) => entry.capability }),
+    applicationCount: t.exposeInt('applicationCount'),
+  }),
+});
+
+function toCapabilityInput(input: {
+  name: string;
+  description?: string | null | undefined;
+  parentId?: string | null | undefined;
+}): CapabilityInputData {
+  return {
+    name: input.name,
+    ...(input.description != null && { description: input.description }),
+    ...(input.parentId != null && { parentId: input.parentId }),
+  };
+}
+
+builder.queryFields((t) => ({
+  capabilities: t.field({
+    type: [CapabilityType],
+    resolve: (_root, _args, ctx) => ctx.capabilityCatalog.listCapabilities(),
+  }),
+  capabilityById: t.field({
+    type: CapabilityType,
+    nullable: true,
+    args: { sysId: t.arg.id({ required: true }) },
+    resolve: (_root, args, ctx) =>
+      ctx.capabilityCatalog
+        .capabilityById(String(args.sysId))
+        .then((capability) => capability ?? null),
+  }),
+  coverage: t.field({
+    type: [CoverageEntryType],
+    resolve: (_root, _args, ctx) => ctx.coverage.coverage(),
+  }),
+  gaps: t.field({
+    type: [CapabilityType],
+    resolve: (_root, _args, ctx) => ctx.coverage.gaps(),
+  }),
+}));
+
+builder.mutationFields((t) => ({
+  createCapability: t.field({
+    type: CapabilityType,
+    args: { input: t.arg({ type: CapabilityInput, required: true }) },
+    resolve: (_root, args, ctx) =>
+      traduireErreurs(() => ctx.capabilityCatalog.createCapability(toCapabilityInput(args.input))),
+  }),
+  updateCapability: t.field({
+    type: CapabilityType,
+    args: {
+      sysId: t.arg.id({ required: true }),
+      input: t.arg({ type: CapabilityInput, required: true }),
+    },
+    resolve: (_root, args, ctx) =>
+      traduireErreurs(() =>
+        ctx.capabilityCatalog.updateCapability(String(args.sysId), toCapabilityInput(args.input)),
+      ),
+  }),
+  linkApplicationToCapability: t.boolean({
+    args: {
+      applicationId: t.arg.id({ required: true }),
+      capabilityId: t.arg.id({ required: true }),
+    },
+    resolve: (_root, args, ctx) =>
+      traduireErreurs(async () => {
+        await ctx.coverage.linkApplicationToCapability(
+          String(args.applicationId),
+          String(args.capabilityId),
+        );
+        return true;
+      }),
+  }),
+  unlinkApplicationToCapability: t.boolean({
+    args: {
+      applicationId: t.arg.id({ required: true }),
+      capabilityId: t.arg.id({ required: true }),
+    },
+    resolve: (_root, args, ctx) =>
+      traduireErreurs(async () => {
+        await ctx.coverage.unlinkApplicationToCapability(
+          String(args.applicationId),
+          String(args.capabilityId),
+        );
+        return true;
+      }),
+  }),
+}));
 
 export const schema = builder.toSchema();

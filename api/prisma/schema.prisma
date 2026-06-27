@@ -21,5 +21,53 @@ model Application {
   urlProd            String?
   chefDeProjet       String?
 
+  capabilityLinks ApplicationCapability[]
+
   @@map("application")
+}
+
+// Conventions communes ServiceNow (ADR 0011) ; carte des capacités (ADR 0012).
+model Capability {
+  sys_id         String   @id
+  number         String   @unique
+  name           String
+  description    String?
+  parent_id      String?
+  sys_created_on DateTime
+  sys_created_by String?
+  sys_updated_on DateTime
+  sys_updated_by String?
+  sys_mod_count  Int
+
+  parent    Capability?             @relation("CapabilityTree", fields: [parent_id], references: [sys_id], onDelete: Restrict, onUpdate: Restrict)
+  children  Capability[]            @relation("CapabilityTree")
+  coverages ApplicationCapability[]
+
+  @@map("capability")
+}
+
+// Lien « une application supporte une capacité » (many-to-many). Pas de `number`.
+model ApplicationCapability {
+  sys_id         String   @id
+  application_id String
+  capability_id  String
+  sys_created_on DateTime
+  sys_created_by String?
+  sys_updated_on DateTime
+  sys_updated_by String?
+  sys_mod_count  Int
+
+  application Application @relation(fields: [application_id], references: [id], onDelete: Cascade)
+  capability  Capability  @relation(fields: [capability_id], references: [sys_id], onDelete: Cascade)
+
+  @@unique([application_id, capability_id])
+  @@map("application_capability")
+}
+
+// Compteurs de séquence du `number`, par préfixe (ADR 0011).
+model SysNumber {
+  prefix String @id
+  next   Int
+
+  @@map("sys_number")
 }

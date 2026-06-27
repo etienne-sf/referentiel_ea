@@ -20,6 +20,7 @@ export interface ApplicationCapabilityCoverage {
   unlinkApplicationToCapability(applicationId: string, capabilityId: string): Promise<void>;
   coverage(): Promise<readonly CoverageEntry[]>;
   gaps(): Promise<readonly Capability[]>;
+  applicationIdsForCapability(capabilityId: string): Promise<readonly string[]>;
 }
 
 export function createApplicationCapabilityCoverage(
@@ -59,6 +60,10 @@ export function createApplicationCapabilityCoverage(
       return (await entries())
         .filter((entry) => entry.applicationCount === 0)
         .map((entry) => entry.capability);
+    },
+
+    async applicationIdsForCapability(capabilityId) {
+      return deps.coverageRepository.applicationIdsForCapability(capabilityId);
     },
   };
 }

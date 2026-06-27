@@ -5,4 +5,6 @@ export interface CoverageRepository {
   unlink(applicationId: string, capabilityId: string): Promise<void>;
   /** Nombre d'applications par capacité (clé = sysId de la capacité). */
   applicationCountByCapability(): Promise<Map<string, number>>;
+  /** Identifiants des applications supportant une capacité. */
+  applicationIdsForCapability(capabilityId: string): Promise<readonly string[]>;
 }
