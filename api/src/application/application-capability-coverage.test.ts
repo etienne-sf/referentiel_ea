@@ -3,7 +3,7 @@ import { createApplicationCapabilityCoverage } from './application-capability-co
 import { createCapabilityCatalog } from './capability-catalog.js';
 import { InMemoryCapabilityRepository } from '../adapters/outbound/persistence/in-memory-capability-repository.js';
 import { InMemoryCoverageRepository } from '../adapters/outbound/persistence/in-memory-coverage-repository.js';
-import { InMemoryNumberGenerator } from '../adapters/outbound/persistence/in-memory-number-generator.js';
+import { InMemorySequenceCounter } from '../adapters/outbound/persistence/in-memory-sequence-counter.js';
 import { ErreurValidation } from '../domain/errors.js';
 
 function setup(applicationIds: string[] = []) {
@@ -12,7 +12,7 @@ function setup(applicationIds: string[] = []) {
   let counter = 0;
   const catalog = createCapabilityCatalog({
     repository: capabilityRepository,
-    numberGenerator: new InMemoryNumberGenerator(),
+    counter: new InMemorySequenceCounter(),
     generateSysId: () => `cap-${++counter}`,
     now: () => new Date('2026-06-27T00:00:00.000Z'),
   });

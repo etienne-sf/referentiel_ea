@@ -1,9 +1,14 @@
 import type { Capability } from '../domain/capability.js';
 import { ErreurValidation } from '../domain/errors.js';
 import type { CapabilityRepository } from '../domain/ports/capability-repository.js';
-import type { NumberGenerator } from '../domain/ports/number-generator.js';
+import type { SequenceCounter } from '../domain/ports/sequence-counter.js';
 
 const CAPABILITY_PREFIX = 'CAP';
+const LEVEL_WIDTH = 2;
+
+function level(value: number): string {
+  return String(value).padStart(LEVEL_WIDTH, '0');
+}
 
 export interface CapabilityInput {
   readonly name: string;
@@ -13,7 +18,7 @@ export interface CapabilityInput {
 
 export interface CapabilityCatalogDependencies {
   readonly repository: CapabilityRepository;
-  readonly numberGenerator: NumberGenerator;
+  readonly counter: SequenceCounter;
   readonly generateSysId: () => string;
   readonly now: () => Date;
 }
@@ -28,19 +33,26 @@ export interface CapabilityCatalog {
 export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): CapabilityCatalog {
   const { repository } = deps;
 
-  async function validateParentExists(input: CapabilityInput, violations: string[]): Promise<void> {
-    if (input.parentId !== undefined && (await repository.bySysId(input.parentId)) === undefined) {
-      violations.push(`Parent capability "${input.parentId}" does not exist.`);
+  /**
+   * Référence hiérarchique (ADR 0011/0012) : racine = `CAP01`, enfant =
+   * `<ref du parent>.01`. Triée, la liste révèle l'arbre. Affectée à la
+   * création ; stable ensuite (un re-parentage ne la recalcule pas en v1).
+   */
+  async function nextRefId(parent: Capability | undefined): Promise<string> {
+    if (parent === undefined) {
+      return `${CAPABILITY_PREFIX}${level(await deps.counter.next(CAPABILITY_PREFIX))}`;
     }
+    return `${parent.refId}.${level(await deps.counter.next(parent.sysId))}`;
   }
 
   async function validateSiblingNameUnique(
-    input: CapabilityInput,
+    parentId: string | undefined,
+    name: string,
     exceptSysId: string | undefined,
     violations: string[],
   ): Promise<void> {
-    if (await repository.existsSiblingWithName(input.parentId, input.name.trim(), exceptSysId)) {
-      violations.push(`A sibling capability named "${input.name.trim()}" already exists.`);
+    if (await repository.existsSiblingWithName(parentId, name.trim(), exceptSysId)) {
+      violations.push(`A sibling capability named "${name.trim()}" already exists.`);
     }
   }
 
@@ -60,16 +72,23 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
     async createCapability(input) {
       const violations: string[] = [];
       if (!input.name?.trim()) violations.push('Name is required.');
-      await validateParentExists(input, violations);
+
+      let parent: Capability | undefined;
+      if (input.parentId !== undefined) {
+        parent = await repository.bySysId(input.parentId);
+        if (parent === undefined) {
+          violations.push(`Parent capability "${input.parentId}" does not exist.`);
+        }
+      }
       if (violations.length === 0) {
-        await validateSiblingNameUnique(input, undefined, violations);
+        await validateSiblingNameUnique(input.parentId, input.name, undefined, violations);
       }
       if (violations.length > 0) throw new ErreurValidation(violations);
 
       const now = deps.now();
       const capability: Capability = {
         sysId: deps.generateSysId(),
-        number: await deps.numberGenerator.next(CAPABILITY_PREFIX),
+        refId: await nextRefId(parent),
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),
@@ -97,18 +116,21 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
 
       const violations: string[] = [];
       if (!input.name?.trim()) violations.push('Name is required.');
-      await validateParentExists(input, violations);
-      if (input.parentId !== undefined && (await isTargetOrDescendant(input.parentId, sysId))) {
-        violations.push('A capability cannot be its own ancestor (cycle).');
+      if (input.parentId !== undefined) {
+        if ((await repository.bySysId(input.parentId)) === undefined) {
+          violations.push(`Parent capability "${input.parentId}" does not exist.`);
+        } else if (await isTargetOrDescendant(input.parentId, sysId)) {
+          violations.push('A capability cannot be its own ancestor (cycle).');
+        }
       }
       if (violations.length === 0) {
-        await validateSiblingNameUnique(input, sysId, violations);
+        await validateSiblingNameUnique(input.parentId, input.name, sysId, violations);
       }
       if (violations.length > 0) throw new ErreurValidation(violations);
 
       const updated: Capability = {
         sysId: existing.sysId,
-        number: existing.number,
+        refId: existing.refId,
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),

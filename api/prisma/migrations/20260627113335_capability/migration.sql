@@ -1,7 +1,7 @@
 -- CreateTable
 CREATE TABLE "capability" (
     "sys_id" TEXT NOT NULL,
-    "number" TEXT NOT NULL,
+    "ref_id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT,
     "parent_id" TEXT,
@@ -30,14 +30,14 @@ CREATE TABLE "application_capability" (
 
 -- CreateTable
 CREATE TABLE "sys_number" (
-    "prefix" TEXT NOT NULL,
+    "scope" TEXT NOT NULL,
     "next" INTEGER NOT NULL,
 
-    CONSTRAINT "sys_number_pkey" PRIMARY KEY ("prefix")
+    CONSTRAINT "sys_number_pkey" PRIMARY KEY ("scope")
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "capability_number_key" ON "capability"("number");
+CREATE UNIQUE INDEX "capability_ref_id_key" ON "capability"("ref_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "application_capability_application_id_capability_id_key" ON "application_capability"("application_id", "capability_id");

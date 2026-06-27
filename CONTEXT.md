@@ -13,7 +13,7 @@ Découpage des applications selon l'axe du coût (ligne budgétaire / objet de T
 _Avoid_: utiliser ce découpage comme axe d'identité du catalogue.
 
 **Capacité métier**:
-Ce que l'organisation **est capable de faire**, de façon **stable** et indépendante du _comment_ (processus), du _qui_ (organisation/acteurs) et du _avec quoi_ (applications). Se nomme « verbe + objet métier » (ex. « Gérer les commandes ») et répond à « que sait-on faire ? ». **Pivot de l'architecture métier** (alignement LeanIX). La **carte des capacités** vise à **couvrir toute l'entreprise**. La confrontation application ↔ capacité fait apparaître la **couverture** et les **écarts**.
+Ce que l'organisation **est capable de faire**, de façon **stable** et indépendante du _comment_ (processus), du _qui_ (organisation/acteurs) et du _avec quoi_ (applications). Se nomme par un **nom** — objet métier + activité nominalisée (ex. « Gestion des commandes »), **pas un verbe** (réservé aux processus) — et répond à « que sait-on faire ? ». **Pivot de l'architecture métier** (alignement LeanIX). La **carte des capacités** vise à **couvrir toute l'entreprise**. La confrontation application ↔ capacité fait apparaître la **couverture** et les **écarts**.
 _Avoid_: « Fonction métier » comme entité distincte (la capacité est le pivot) ; confondre avec « Processus » (le _comment_).
 
 **Responsabilité**:

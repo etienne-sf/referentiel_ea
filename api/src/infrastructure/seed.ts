@@ -5,7 +5,7 @@ import { createCapabilityCatalog } from '../application/capability-catalog.js';
 import { PrismaApplicationExistence } from '../adapters/outbound/persistence/prisma-application-existence.js';
 import { PrismaCapabilityRepository } from '../adapters/outbound/persistence/prisma-capability-repository.js';
 import { PrismaCoverageRepository } from '../adapters/outbound/persistence/prisma-coverage-repository.js';
-import { PrismaNumberGenerator } from '../adapters/outbound/persistence/prisma-number-generator.js';
+import { PrismaSequenceCounter } from '../adapters/outbound/persistence/prisma-sequence-counter.js';
 import { creerPrismaClient } from './prisma.js';
 
 const url = process.env['DATABASE_URL'];
@@ -61,7 +61,7 @@ if (capabilityCount === 0) {
   const capabilityRepository = new PrismaCapabilityRepository(prisma);
   const catalog = createCapabilityCatalog({
     repository: capabilityRepository,
-    numberGenerator: new PrismaNumberGenerator(prisma),
+    counter: new PrismaSequenceCounter(prisma),
     generateSysId: () => randomUUID(),
     now: () => new Date(),
   });
@@ -71,14 +71,16 @@ if (capabilityCount === 0) {
     applicationExistence: new PrismaApplicationExistence(prisma),
   });
 
-  const relationClient = await catalog.createCapability({ name: 'Relation client' });
+  const relationClient = await catalog.createCapability({
+    name: 'Gestion de la relation client',
+  });
   const prospects = await catalog.createCapability({
-    name: 'Gérer les prospects',
+    name: 'Gestion des prospects',
     parentId: relationClient.sysId,
   });
-  await catalog.createCapability({ name: 'Gérer le support', parentId: relationClient.sysId });
+  await catalog.createCapability({ name: 'Gestion du support', parentId: relationClient.sysId });
   const finance = await catalog.createCapability({ name: 'Finance' });
-  await catalog.createCapability({ name: 'Facturer', parentId: finance.sysId });
+  await catalog.createCapability({ name: 'Facturation', parentId: finance.sysId });
   await catalog.createCapability({ name: 'Ressources humaines' });
 
   // Couverture d'exemple : le CRM supporte « Gérer les prospects » (les autres sont en écart).

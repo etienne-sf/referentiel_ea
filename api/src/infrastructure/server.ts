@@ -7,7 +7,7 @@ import { createCapabilityCatalog } from '../application/capability-catalog.js';
 import { createApplicationCapabilityCoverage } from '../application/application-capability-coverage.js';
 import { RepositoryApplicationsPrisma } from '../adapters/outbound/persistence/prisma-application-repository.js';
 import { PrismaCapabilityRepository } from '../adapters/outbound/persistence/prisma-capability-repository.js';
-import { PrismaNumberGenerator } from '../adapters/outbound/persistence/prisma-number-generator.js';
+import { PrismaSequenceCounter } from '../adapters/outbound/persistence/prisma-sequence-counter.js';
 import { PrismaCoverageRepository } from '../adapters/outbound/persistence/prisma-coverage-repository.js';
 import { PrismaApplicationExistence } from '../adapters/outbound/persistence/prisma-application-existence.js';
 import { schema, type ContexteGraphQL } from '../adapters/inbound/graphql/schema.js';
@@ -37,7 +37,7 @@ export function creerServeur(prisma: PrismaClient) {
   const capabilityRepository = new PrismaCapabilityRepository(prisma);
   const capabilityCatalog = createCapabilityCatalog({
     repository: capabilityRepository,
-    numberGenerator: new PrismaNumberGenerator(prisma),
+    counter: new PrismaSequenceCounter(prisma),
     generateSysId: () => randomUUID(),
     now: () => new Date(),
   });

@@ -37,14 +37,16 @@ async function gql(query: string, variables?: Record<string, unknown>) {
 describe('Capability GraphQL (intégration PostgreSQL)', () => {
   it('crée une capacité avec un number généré et la liste', async () => {
     const created = await gql(
-      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId number name } }`,
-      { i: { name: 'Manage orders' } },
+      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId name } }`,
+      { i: { name: 'Order management' } },
     );
     expect(created.errors).toBeUndefined();
-    expect(created.data.createCapability.number).toBe('CAP000001');
+    expect(created.data.createCapability.refId).toBe('CAP01');
 
     const list = await gql(`{ capabilities { name } }`);
-    expect(list.data.capabilities.map((c: { name: string }) => c.name)).toContain('Manage orders');
+    expect(list.data.capabilities.map((c: { name: string }) => c.name)).toContain(
+      'Order management',
+    );
   });
 
   it('une capacité liée à une application est couverte, sinon en écart', async () => {

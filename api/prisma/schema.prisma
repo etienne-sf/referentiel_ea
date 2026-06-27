@@ -29,7 +29,7 @@ model Application {
 // Conventions communes ServiceNow (ADR 0011) ; carte des capacités (ADR 0012).
 model Capability {
   sys_id         String   @id
-  number         String   @unique
+  ref_id         String   @unique
   name           String
   description    String?
   parent_id      String?
@@ -64,10 +64,10 @@ model ApplicationCapability {
   @@map("application_capability")
 }
 
-// Compteurs de séquence du `number`, par préfixe (ADR 0011).
+// Compteurs de séquence de la référence (`ref_id`), par scope (ADR 0011).
 model SysNumber {
-  prefix String @id
-  next   Int
+  scope String @id
+  next  Int
 
   @@map("sys_number")
 }

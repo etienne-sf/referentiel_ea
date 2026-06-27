@@ -62,7 +62,7 @@ const APPLICATION_INPUT_FIELDS = [
 ];
 
 // --- Capacités (schéma GraphQL anglais ; id React-Admin = sysId) ---
-const CAPABILITY_FIELDS = `sysId number name description parentId sysModCount`;
+const CAPABILITY_FIELDS = `sysId refId name description parentId sysModCount`;
 const CAPABILITY_INPUT_FIELDS = ['name', 'description', 'parentId'];
 
 function toCapabilityRecord(capability: Record<string, unknown>): Record<string, unknown> {
@@ -91,7 +91,7 @@ export const dataProvider = {
       }>(`{ coverage { capability { ${CAPABILITY_FIELDS} } applicationCount } }`);
       const rows = data.coverage.map((entry) => ({
         id: entry.capability['sysId'],
-        number: entry.capability['number'],
+        refId: entry.capability['refId'],
         name: entry.capability['name'],
         applicationCount: entry.applicationCount,
         gap: entry.applicationCount === 0,

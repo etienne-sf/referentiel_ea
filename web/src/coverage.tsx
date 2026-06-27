@@ -4,7 +4,7 @@ import { BooleanField, Datagrid, List, NumberField, TextField } from 'react-admi
 export const CoverageList = () => (
   <List title="Couverture des capacités">
     <Datagrid bulkActionButtons={false} rowClick={false}>
-      <TextField source="number" />
+      <TextField source="refId" label="Réf." />
       <TextField source="name" label="Capacité" />
       <NumberField source="applicationCount" label="Applications" />
       <BooleanField source="gap" label="Écart (aucune application)" />

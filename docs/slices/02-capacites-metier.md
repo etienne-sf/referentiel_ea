@@ -6,22 +6,22 @@ Structurer la **carte des capacités** (visant à couvrir l'entreprise) et **mes
 
 ## Conventions
 
-Première table aux **conventions ADR 0011** : `sys_id`, `number`, `sys_created_on/by`, `sys_updated_on/by`, `sys_mod_count`, table de compteurs `sys_number`. **Code en anglais**, **IHM en français** (i18n plus tard).
+Première table aux **conventions ADR 0011** : `sys_id`, `ref_id`, `sys_created_on/by`, `sys_updated_on/by`, `sys_mod_count`, table de compteurs `sys_number`. **Code en anglais**, **IHM en français** (i18n plus tard).
 
 ## Entité `Capability` (ADR 0012)
 
 | Attribut            | Obligatoire | Notes                                                                          |
 | ------------------- | ----------- | ------------------------------------------------------------------------------ |
-| `name`              | **oui**     | « verbe + objet métier » ; unique parmi les capacités sœurs                    |
+| `name`              | **oui**     | **nom** (objet + activité nominalisée), pas un verbe ; unique entre sœurs      |
 | `description`       | non         |                                                                                |
 | `parent`            | non         | FK `sys_id` ; arbre **strict** (un seul parent), sans cycle ; racine = domaine |
-| + colonnes standard | —           | `sys_id`, `number` (`CAP…`), `sys_*` (ADR 0011)                                |
+| + colonnes standard | —           | `sys_id`, `ref_id` (`CAP01`…), `sys_*` (ADR 0011)                              |
 
-Préfixe du `number` : **`CAP`**.
+Référence **hiérarchique** (ADR 0011), préfixe **`CAP`** : racine `CAP01`, enfant `CAP01.01`…
 
 ## Relation `Application ↔ Capability` (couverture)
 
-- **Many-to-many** « supporte », table de lien avec `sys_id` + audit, **sans `number`**, **sans attribut**.
+- **Many-to-many** « supporte », table de lien avec `sys_id` + audit, **sans `ref_id`**, **sans attribut**.
 - **Couverture** : capacités supportées par ≥ 1 application. **Écarts** : capacités supportées par 0 application.
 
 ## Hors périmètre v1

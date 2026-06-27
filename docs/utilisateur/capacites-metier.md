@@ -6,7 +6,7 @@ Une **capacité métier** décrit **ce que l'organisation est capable de faire**
 
 Le menu **Capacités** affiche la liste, avec :
 
-- **number** — l'identifiant fonctionnel (ex. `CAP000001`),
+- **Réf.** — la **référence** hiérarchique (ex. `CAP01`, `CAP01.01`…) : en triant sur cette colonne, la **hiérarchie** apparaît,
 - **Nom**,
 - **Parent** — la capacité de niveau supérieur (vide pour un domaine racine).
 
@@ -16,9 +16,11 @@ Cliquer sur une ligne ouvre la fiche en édition.
 
 Le formulaire (identique en création et en modification) comporte :
 
-- **Nom** (obligatoire) — sous la forme « verbe + objet métier » ;
+- **Nom** (obligatoire) — un **nom** (objet métier + activité nominalisée), **pas un verbe** : « Gestion de la relation client », « Facturation » (et non « Gérer les prospects »). Les verbes sont réservés aux processus. _Cette consigne est rappelée sous le champ._
 - **Description** (optionnel) ;
 - **Capacité parente** (optionnel) — laisser vide pour un **domaine racine**.
+
+La **référence** (`CAP01`, `CAP01.01`…) est attribuée automatiquement et reflète la position dans l'arbre.
 
 Règles vérifiées par le serveur : le nom est obligatoire ; deux capacités **sœurs** (même parent) ne peuvent pas porter le même nom ; on ne peut pas créer de **cycle** (une capacité ne peut pas devenir sa propre ancêtre).
 

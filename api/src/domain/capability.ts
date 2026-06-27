@@ -1,6 +1,6 @@
 export interface Capability {
   readonly sysId: string;
-  readonly number: string;
+  readonly refId: string;
   readonly name: string;
   readonly description?: string;
   readonly parentId?: string;

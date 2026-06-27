@@ -4,7 +4,7 @@ import type { CapabilityRepository } from '../../../domain/ports/capability-repo
 
 interface CapabilityRow {
   sys_id: string;
-  number: string;
+  ref_id: string;
   name: string;
   description: string | null;
   parent_id: string | null;
@@ -18,7 +18,7 @@ interface CapabilityRow {
 function toDomain(row: CapabilityRow): Capability {
   return {
     sysId: row.sys_id,
-    number: row.number,
+    refId: row.ref_id,
     name: row.name,
     ...(row.description !== null && { description: row.description }),
     ...(row.parent_id !== null && { parentId: row.parent_id }),
@@ -32,7 +32,7 @@ function toDomain(row: CapabilityRow): Capability {
 
 function toColumns(capability: Capability) {
   return {
-    number: capability.number,
+    ref_id: capability.refId,
     name: capability.name,
     description: capability.description ?? null,
     parent_id: capability.parentId ?? null,

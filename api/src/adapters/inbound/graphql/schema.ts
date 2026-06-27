@@ -146,7 +146,7 @@ builder.mutationType({
 const CapabilityType = builder.objectRef<Capability>('Capability').implement({
   fields: (t) => ({
     sysId: t.exposeID('sysId'),
-    number: t.exposeString('number'),
+    refId: t.exposeString('refId'),
     name: t.exposeString('name'),
     description: t.exposeString('description', { nullable: true }),
     parentId: t.exposeID('parentId', { nullable: true }),
