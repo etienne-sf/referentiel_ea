@@ -15,4 +15,21 @@ export class InMemoryCapabilityRepository implements CapabilityRepository {
   async all(): Promise<readonly Capability[]> {
     return [...this.#bySysId.values()];
   }
+
+  async existsSiblingWithName(
+    parentId: string | undefined,
+    name: string,
+    exceptSysId?: string,
+  ): Promise<boolean> {
+    for (const capability of this.#bySysId.values()) {
+      if (
+        capability.parentId === parentId &&
+        capability.name === name &&
+        capability.sysId !== exceptSysId
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
