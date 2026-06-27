@@ -38,7 +38,12 @@ const CapabilityForm = () => (
     />
     <TextInput source="description" multiline />
     <ReferenceInput source="parentId" reference="capabilities">
-      <AutocompleteInput label="Capacité parente" optionText="name" />
+      <AutocompleteInput
+        label="Capacité parente"
+        optionText="name"
+        fullWidth
+        sx={{ minWidth: 420 }}
+      />
     </ReferenceInput>
   </SimpleForm>
 );

@@ -89,4 +89,30 @@ describe('Capability GraphQL (intégration PostgreSQL)', () => {
     );
     expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION');
   });
+
+  it('re-parente une capacité et recalcule la référence en cascade', async () => {
+    const create = async (name: string, parentId?: string) =>
+      (
+        await gql(
+          `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId } }`,
+          { i: parentId === undefined ? { name } : { name, parentId } },
+        )
+      ).data.createCapability;
+    const refOf = async (sysId: string) =>
+      (await gql(`query ($id: ID!) { capabilityById(sysId: $id) { refId } }`, { id: sysId })).data
+        .capabilityById.refId;
+
+    const a = await create('Target management');
+    const b = await create('Source management');
+    const x = await create('Branch', b.sysId);
+    const y = await create('Leaf', x.sysId);
+
+    await gql(
+      `mutation ($id: ID!, $i: CapabilityInput!) { updateCapability(sysId: $id, input: $i) { refId } }`,
+      { id: x.sysId, i: { name: 'Branch', parentId: a.sysId } },
+    );
+
+    expect(await refOf(x.sysId)).toBe(`${a.refId}.01`);
+    expect(await refOf(y.sysId)).toBe(`${a.refId}.01.01`);
+  });
 });

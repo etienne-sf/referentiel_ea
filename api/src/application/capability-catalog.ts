@@ -10,6 +10,12 @@ function level(value: number): string {
   return String(value).padStart(LEVEL_WIDTH, '0');
 }
 
+/** Dernier segment d'une référence (« CAP01.02 » → « 02 »). */
+function lastSegment(refId: string): string {
+  const dot = refId.lastIndexOf('.');
+  return dot === -1 ? refId : refId.slice(dot + 1);
+}
+
 export interface CapabilityInput {
   readonly name: string;
   readonly description?: string;
@@ -32,18 +38,6 @@ export interface CapabilityCatalog {
 
 export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): CapabilityCatalog {
   const { repository } = deps;
-
-  /**
-   * Référence hiérarchique (ADR 0011/0012) : racine = `CAP01`, enfant =
-   * `<ref du parent>.01`. Triée, la liste révèle l'arbre. Affectée à la
-   * création ; stable ensuite (un re-parentage ne la recalcule pas en v1).
-   */
-  async function nextRefId(parent: Capability | undefined): Promise<string> {
-    if (parent === undefined) {
-      return `${CAPABILITY_PREFIX}${level(await deps.counter.next(CAPABILITY_PREFIX))}`;
-    }
-    return `${parent.refId}.${level(await deps.counter.next(parent.sysId))}`;
-  }
 
   async function validateSiblingNameUnique(
     parentId: string | undefined,
@@ -68,6 +62,16 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
     return false;
   }
 
+  /**
+   * Référence hiérarchique (ADR 0011/0012) : racine = `CAP01`, enfant =
+   * `<ref du parent>.01`. Triée, la liste révèle l'arbre.
+   */
+  async function newRefId(parent: Capability | undefined): Promise<string> {
+    const scope = parent?.sysId ?? CAPABILITY_PREFIX;
+    const sequence = level(await deps.counter.next(scope));
+    return parent === undefined ? `${CAPABILITY_PREFIX}${sequence}` : `${parent.refId}.${sequence}`;
+  }
+
   return {
     async createCapability(input) {
       const violations: string[] = [];
@@ -88,7 +92,7 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       const now = deps.now();
       const capability: Capability = {
         sysId: deps.generateSysId(),
-        refId: await nextRefId(parent),
+        refId: await newRefId(parent),
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),
@@ -116,8 +120,11 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
 
       const violations: string[] = [];
       if (!input.name?.trim()) violations.push('Name is required.');
+
+      let newParent: Capability | undefined;
       if (input.parentId !== undefined) {
-        if ((await repository.bySysId(input.parentId)) === undefined) {
+        newParent = await repository.bySysId(input.parentId);
+        if (newParent === undefined) {
           violations.push(`Parent capability "${input.parentId}" does not exist.`);
         } else if (await isTargetOrDescendant(input.parentId, sysId)) {
           violations.push('A capability cannot be its own ancestor (cycle).');
@@ -128,19 +135,67 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       }
       if (violations.length > 0) throw new ErreurValidation(violations);
 
+      const now = deps.now();
+      const parentChanged = (input.parentId ?? null) !== (existing.parentId ?? null);
+
+      // Re-parentage : la référence est recalculée et propagée aux descendants.
+      let refId = existing.refId;
+      if (parentChanged) {
+        refId = await newRefId(newParent);
+      }
+
       const updated: Capability = {
         sysId: existing.sysId,
-        refId: existing.refId,
+        refId,
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),
         sysCreatedOn: existing.sysCreatedOn,
         ...(existing.sysCreatedBy !== undefined && { sysCreatedBy: existing.sysCreatedBy }),
-        sysUpdatedOn: deps.now(),
+        sysUpdatedOn: now,
         sysModCount: existing.sysModCount + 1,
       };
       await repository.save(updated);
+
+      if (parentChanged) {
+        await recomputeDescendants(sysId, refId, now);
+      }
       return updated;
     },
   };
+
+  /** Propage la nouvelle référence d'un nœud à tout son sous-arbre (préfixe). */
+  async function recomputeDescendants(
+    rootSysId: string,
+    rootRefId: string,
+    now: Date,
+  ): Promise<void> {
+    const childrenByParent = new Map<string, Capability[]>();
+    for (const capability of await repository.all()) {
+      if (capability.parentId !== undefined) {
+        const siblings = childrenByParent.get(capability.parentId) ?? [];
+        siblings.push(capability);
+        childrenByParent.set(capability.parentId, siblings);
+      }
+    }
+
+    const stack = (childrenByParent.get(rootSysId) ?? []).map((child) => ({
+      node: child,
+      refId: `${rootRefId}.${lastSegment(child.refId)}`,
+    }));
+
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (current === undefined) break;
+      await repository.save({
+        ...current.node,
+        refId: current.refId,
+        sysUpdatedOn: now,
+        sysModCount: current.node.sysModCount + 1,
+      });
+      for (const child of childrenByParent.get(current.node.sysId) ?? []) {
+        stack.push({ node: child, refId: `${current.refId}.${lastSegment(child.refId)}` });
+      }
+    }
+  }
 }

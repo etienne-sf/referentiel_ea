@@ -7,7 +7,7 @@ La carte des capacités métier est un **arbre strict** :
 - chaque capacité a **au plus un parent** (relation `parent` récursive) ;
 - **profondeur libre** (pas de niveaux figés) ; les capacités **racines** (sans parent) sont les **domaines** de capacités ;
 - **identité** : `sys_id` technique ; le **nom est unique parmi les capacités sœurs** (même parent), pas d'unicité globale forcée.
-- **référence (`ref_id`)** : **hiérarchique** (ADR 0011) — racine `CAP01`, enfant `CAP01.01`… Triée, la liste révèle l'arbre. Affectée à la création, stable ensuite (un re-parentage ne la recalcule pas en v1).
+- **référence (`ref_id`)** : **hiérarchique** (ADR 0011) — racine `CAP01`, enfant `CAP01.01`… Triée, la liste révèle l'arbre. **Recalculée au re-parentage** et **propagée aux descendants**.
 
 La **complétude** (couvrir toute l'entreprise) est un **objectif de gouvernance / d'ateliers métier**, **non contrainte** par l'outil.
 

@@ -109,15 +109,32 @@ describe('Capability catalog', () => {
     expect(updated.refId).toBe(created.refId);
   });
 
-  it('re-parents a capability', async () => {
+  it('re-parents a capability and recomputes its reference', async () => {
     const catalog = createTestCatalog();
-    const a = await catalog.createCapability({ name: 'A management' });
-    const b = await catalog.createCapability({ name: 'B management' });
-    const moved = await catalog.updateCapability(b.sysId, {
-      name: 'B management',
+    const a = await catalog.createCapability({ name: 'A management' }); // CAP01
+    const b = await catalog.createCapability({ name: 'B management' }); // CAP02
+    const child = await catalog.createCapability({ name: 'Child', parentId: b.sysId }); // CAP02.01
+
+    const moved = await catalog.updateCapability(child.sysId, {
+      name: 'Child',
       parentId: a.sysId,
     });
+
     expect(moved.parentId).toBe(a.sysId);
+    expect(moved.refId).toBe('CAP01.01');
+  });
+
+  it('re-parenting cascades the new reference to descendants', async () => {
+    const catalog = createTestCatalog();
+    const a = await catalog.createCapability({ name: 'A management' }); // CAP01
+    const b = await catalog.createCapability({ name: 'B management' }); // CAP02
+    const x = await catalog.createCapability({ name: 'X', parentId: b.sysId }); // CAP02.01
+    const y = await catalog.createCapability({ name: 'Y', parentId: x.sysId }); // CAP02.01.01
+
+    await catalog.updateCapability(x.sysId, { name: 'X', parentId: a.sysId });
+
+    expect((await catalog.capabilityById(x.sysId))?.refId).toBe('CAP01.01');
+    expect((await catalog.capabilityById(y.sysId))?.refId).toBe('CAP01.01.01');
   });
 
   it('prevents creating a cycle when re-parenting', async () => {

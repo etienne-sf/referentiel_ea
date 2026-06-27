@@ -21,7 +21,7 @@ La forme **dépend du type de données** :
 
 Une table **`sys_number`** tient un **compteur par scope** (clé `scope` = préfixe pour les linéaires et les racines ; `sys_id` du parent pour les enfants), initialisé à **1** et incrémenté de façon **transactionnelle** (unicité même en concurrence).
 
-La référence est affectée à la **création** ; elle reste **stable** ensuite (en v1, un re-parentage ne la recalcule pas — limite assumée).
+La référence est affectée à la **création**, et **recalculée au re-parentage** des données hiérarchiques : la nouvelle référence est **propagée à tout le sous-arbre** (les descendants conservent leur position relative).
 
 ## Langue
 
