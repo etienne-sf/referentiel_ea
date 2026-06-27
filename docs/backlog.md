@@ -38,6 +38,12 @@ Chaque item indique **ce qu'il livre** du périmètre (références **A1…A9** 
 | **Visualisations, heatmaps, analyse d'impact, import/export, dashboards** | B2, B3, B7, B9              | exploitation du graphe                                         |
 | **Traduction française (i18n)**                                           | B13                         | confort d'usage                                                |
 
+## Dette technique
+
+| Item                                                                                                          | Concerne         | Pourquoi                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------- |
+| Mettre **Application** aux conventions (`docs/adr/0011` : `sys_id`, `number`, colonnes `sys_*`, noms anglais) | A4 (Application) | cohérence ServiceNow / anglais (Application a été faite en français au slice 1) |
+
 ## Principes de séquencement
 
 - **Le graphe avant les vues** : d'abord les entités et relations, puis les cartographies / heatmaps qui les exploitent.
