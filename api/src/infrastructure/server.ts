@@ -3,7 +3,13 @@ import { createYoga } from 'graphql-yoga';
 import { GraphQLError } from 'graphql';
 import type { PrismaClient } from '@prisma/client';
 import { creerCatalogueApplications } from '../application/catalogue-applications.js';
+import { createCapabilityCatalog } from '../application/capability-catalog.js';
+import { createApplicationCapabilityCoverage } from '../application/application-capability-coverage.js';
 import { RepositoryApplicationsPrisma } from '../adapters/outbound/persistence/prisma-application-repository.js';
+import { PrismaCapabilityRepository } from '../adapters/outbound/persistence/prisma-capability-repository.js';
+import { PrismaSequenceCounter } from '../adapters/outbound/persistence/prisma-sequence-counter.js';
+import { PrismaCoverageRepository } from '../adapters/outbound/persistence/prisma-coverage-repository.js';
+import { PrismaApplicationExistence } from '../adapters/outbound/persistence/prisma-application-existence.js';
 import { schema, type ContexteGraphQL } from '../adapters/inbound/graphql/schema.js';
 
 interface AvecCode {
@@ -28,9 +34,22 @@ export function creerServeur(prisma: PrismaClient) {
     genererId: () => randomUUID(),
   });
 
+  const capabilityRepository = new PrismaCapabilityRepository(prisma);
+  const capabilityCatalog = createCapabilityCatalog({
+    repository: capabilityRepository,
+    counter: new PrismaSequenceCounter(prisma),
+    generateSysId: () => randomUUID(),
+    now: () => new Date(),
+  });
+  const coverage = createApplicationCapabilityCoverage({
+    capabilityRepository,
+    coverageRepository: new PrismaCoverageRepository(prisma, () => new Date()),
+    applicationExistence: new PrismaApplicationExistence(prisma),
+  });
+
   return createYoga({
     schema,
-    context: (): ContexteGraphQL => ({ catalogue }),
+    context: (): ContexteGraphQL => ({ catalogue, capabilityCatalog, coverage }),
     maskedErrors: { maskError: masquerErreur },
     cors: { origin: '*' },
   });

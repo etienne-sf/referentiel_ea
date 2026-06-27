@@ -2,8 +2,6 @@ import type { DataProvider } from 'react-admin';
 
 const ENDPOINT = (import.meta.env.VITE_API_URL as string | undefined) ?? '/graphql';
 
-const CHAMPS = `id nom statut responsableMetier descriptionCourte criticiteMetier techno nombreUtilisateurs urlProd chefDeProjet`;
-
 async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
   const reponse = await fetch(ENDPOINT, {
     method: 'POST',
@@ -17,7 +15,41 @@ async function gql<T>(query: string, variables?: Record<string, unknown>): Promi
   return json.data;
 }
 
-const CHAMPS_SAISISSABLES = [
+interface ListParams {
+  pagination?: { page: number; perPage: number };
+  sort?: { field: string; order: 'ASC' | 'DESC' };
+}
+
+function paginate(list: Record<string, unknown>[], params: ListParams) {
+  let result = [...list];
+  const sort = params.sort;
+  if (sort?.field) {
+    const sens = sort.order === 'DESC' ? -1 : 1;
+    result.sort(
+      (a, b) => String(a[sort.field] ?? '').localeCompare(String(b[sort.field] ?? '')) * sens,
+    );
+  }
+  const total = result.length;
+  const pagination = params.pagination;
+  if (pagination) {
+    const debut = (pagination.page - 1) * pagination.perPage;
+    result = result.slice(debut, debut + pagination.perPage);
+  }
+  return { data: result, total };
+}
+
+function keepFilled(data: Record<string, unknown>, fields: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of fields) {
+    const value = data[field];
+    if (value !== undefined && value !== null && value !== '') out[field] = value;
+  }
+  return out;
+}
+
+// --- Applications (schéma GraphQL français) ---
+const APPLICATION_FIELDS = `id nom statut responsableMetier descriptionCourte criticiteMetier techno nombreUtilisateurs urlProd chefDeProjet`;
+const APPLICATION_INPUT_FIELDS = [
   'nom',
   'responsableMetier',
   'statut',
@@ -29,81 +61,121 @@ const CHAMPS_SAISISSABLES = [
   'chefDeProjet',
 ];
 
-function nettoyerEntree(data: Record<string, unknown>): Record<string, unknown> {
-  const entree: Record<string, unknown> = {};
-  for (const champ of CHAMPS_SAISISSABLES) {
-    const valeur = data[champ];
-    if (valeur !== undefined && valeur !== null && valeur !== '') {
-      entree[champ] = valeur;
-    }
-  }
-  return entree;
+// --- Capacités (schéma GraphQL anglais ; id React-Admin = sysId) ---
+const CAPABILITY_FIELDS = `sysId refId name description parentId sysModCount`;
+const CAPABILITY_INPUT_FIELDS = ['name', 'description', 'parentId'];
+
+function toCapabilityRecord(capability: Record<string, unknown>): Record<string, unknown> {
+  return { ...capability, id: capability['sysId'] };
 }
 
-const nonDisponible = (operation: string) => (): Promise<never> =>
-  Promise.reject(new Error(`Opération « ${operation} » non disponible dans cette tranche.`));
+const forbidden = (message: string) => (): Promise<never> => Promise.reject(new Error(message));
 
 export const dataProvider = {
-  async getList(
-    _resource: string,
-    params: {
-      pagination?: { page: number; perPage: number };
-      sort?: { field: string; order: 'ASC' | 'DESC' };
-    },
-  ) {
-    const data = await gql<{ applications: Record<string, unknown>[] }>(
-      `{ applications { ${CHAMPS} } }`,
-    );
-    let liste = [...data.applications];
-
-    const sort = params.sort;
-    if (sort?.field) {
-      const sens = sort.order === 'DESC' ? -1 : 1;
-      liste.sort(
-        (a, b) => String(a[sort.field] ?? '').localeCompare(String(b[sort.field] ?? '')) * sens,
+  async getList(resource: string, params: ListParams) {
+    if (resource === 'applications') {
+      const data = await gql<{ applications: Record<string, unknown>[] }>(
+        `{ applications { ${APPLICATION_FIELDS} } }`,
       );
+      return paginate(data.applications, params);
     }
-
-    const total = liste.length;
-    const pagination = params.pagination;
-    if (pagination) {
-      const debut = (pagination.page - 1) * pagination.perPage;
-      liste = liste.slice(debut, debut + pagination.perPage);
+    if (resource === 'capabilities') {
+      const data = await gql<{ capabilities: Record<string, unknown>[] }>(
+        `{ capabilities { ${CAPABILITY_FIELDS} } }`,
+      );
+      return paginate(data.capabilities.map(toCapabilityRecord), params);
     }
+    if (resource === 'coverage') {
+      const data = await gql<{
+        coverage: { capability: Record<string, unknown>; applicationCount: number }[];
+      }>(`{ coverage { capability { ${CAPABILITY_FIELDS} } applicationCount } }`);
+      const rows = data.coverage.map((entry) => ({
+        id: entry.capability['sysId'],
+        refId: entry.capability['refId'],
+        name: entry.capability['name'],
+        applicationCount: entry.applicationCount,
+        gap: entry.applicationCount === 0,
+      }));
+      return paginate(rows, params);
+    }
+    throw new Error(`Ressource inconnue: ${resource}`);
+  },
 
-    return { data: liste, total };
+  async getOne(resource: string, params: { id: unknown }) {
+    if (resource === 'applications') {
+      const data = await gql<{ applicationParId: unknown }>(
+        `query($id: ID!) { applicationParId(id: $id) { ${APPLICATION_FIELDS} } }`,
+        { id: params.id },
+      );
+      return { data: data.applicationParId };
+    }
+    if (resource === 'capabilities') {
+      const data = await gql<{ capabilityById: Record<string, unknown> | null }>(
+        `query($id: ID!) { capabilityById(sysId: $id) { ${CAPABILITY_FIELDS} } }`,
+        { id: params.id },
+      );
+      return { data: data.capabilityById ? toCapabilityRecord(data.capabilityById) : null };
+    }
+    throw new Error(`getOne non disponible pour: ${resource}`);
   },
-  async getOne(_resource: string, params: { id: unknown }) {
-    const data = await gql<{ applicationParId: unknown }>(
-      `query($id: ID!) { applicationParId(id: $id) { ${CHAMPS} } }`,
-      { id: params.id },
-    );
-    return { data: data.applicationParId };
+
+  async getMany(resource: string, params: { ids: unknown[] }) {
+    const ids = new Set(params.ids.map(String));
+    if (resource === 'applications') {
+      const data = await gql<{ applications: Record<string, unknown>[] }>(
+        `{ applications { ${APPLICATION_FIELDS} } }`,
+      );
+      return { data: data.applications.filter((a) => ids.has(String(a['id']))) };
+    }
+    if (resource === 'capabilities') {
+      const data = await gql<{ capabilities: Record<string, unknown>[] }>(
+        `{ capabilities { ${CAPABILITY_FIELDS} } }`,
+      );
+      return {
+        data: data.capabilities.map(toCapabilityRecord).filter((c) => ids.has(String(c['id']))),
+      };
+    }
+    throw new Error(`getMany non disponible pour: ${resource}`);
   },
-  async create(_resource: string, params: { data: Record<string, unknown> }) {
-    const data = await gql<{ creerApplication: unknown }>(
-      `mutation($input: ApplicationInput!) { creerApplication(input: $input) { ${CHAMPS} } }`,
-      { input: nettoyerEntree(params.data) },
-    );
-    return { data: data.creerApplication };
+
+  async create(resource: string, params: { data: Record<string, unknown> }) {
+    if (resource === 'applications') {
+      const data = await gql<{ creerApplication: unknown }>(
+        `mutation($input: ApplicationInput!) { creerApplication(input: $input) { ${APPLICATION_FIELDS} } }`,
+        { input: keepFilled(params.data, APPLICATION_INPUT_FIELDS) },
+      );
+      return { data: data.creerApplication };
+    }
+    if (resource === 'capabilities') {
+      const data = await gql<{ createCapability: Record<string, unknown> }>(
+        `mutation($input: CapabilityInput!) { createCapability(input: $input) { ${CAPABILITY_FIELDS} } }`,
+        { input: keepFilled(params.data, CAPABILITY_INPUT_FIELDS) },
+      );
+      return { data: toCapabilityRecord(data.createCapability) };
+    }
+    throw new Error(`create non disponible pour: ${resource}`);
   },
-  async update(_resource: string, params: { id: unknown; data: Record<string, unknown> }) {
-    const data = await gql<{ modifierApplication: unknown }>(
-      `mutation($id: ID!, $input: ApplicationInput!) { modifierApplication(id: $id, input: $input) { ${CHAMPS} } }`,
-      { id: params.id, input: nettoyerEntree(params.data) },
-    );
-    return { data: data.modifierApplication };
+
+  async update(resource: string, params: { id: unknown; data: Record<string, unknown> }) {
+    if (resource === 'applications') {
+      const data = await gql<{ modifierApplication: unknown }>(
+        `mutation($id: ID!, $input: ApplicationInput!) { modifierApplication(id: $id, input: $input) { ${APPLICATION_FIELDS} } }`,
+        { id: params.id, input: keepFilled(params.data, APPLICATION_INPUT_FIELDS) },
+      );
+      return { data: data.modifierApplication };
+    }
+    if (resource === 'capabilities') {
+      const data = await gql<{ updateCapability: Record<string, unknown> }>(
+        `mutation($id: ID!, $input: CapabilityInput!) { updateCapability(sysId: $id, input: $input) { ${CAPABILITY_FIELDS} } }`,
+        { id: params.id, input: keepFilled(params.data, CAPABILITY_INPUT_FIELDS) },
+      );
+      return { data: toCapabilityRecord(data.updateCapability) };
+    }
+    throw new Error(`update non disponible pour: ${resource}`);
   },
-  getMany: nonDisponible('getMany'),
-  getManyReference: nonDisponible('getManyReference'),
-  updateMany: nonDisponible('updateMany'),
-  // Suppression physique interdite (ADR 0010) : on décommissionne via le statut.
-  delete: () =>
-    Promise.reject(
-      new Error('Suppression physique interdite (ADR 0010) : décommissionner via le statut.'),
-    ),
-  deleteMany: () =>
-    Promise.reject(
-      new Error('Suppression physique interdite (ADR 0010) : décommissionner via le statut.'),
-    ),
+
+  getManyReference: forbidden('getManyReference non disponible.'),
+  updateMany: forbidden('updateMany non disponible.'),
+  delete: forbidden('Suppression physique interdite (ADR 0010) : décommissionner via le statut.'),
+  deleteMany: forbidden('Suppression physique interdite (ADR 0010).'),
 } as unknown as DataProvider;

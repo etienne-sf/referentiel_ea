@@ -1,0 +1,118 @@
+import { execSync } from 'node:child_process';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import type { PrismaClient } from '@prisma/client';
+import { creerPrismaClient } from '../../../infrastructure/prisma.js';
+import { creerServeur } from '../../../infrastructure/server.js';
+
+let container: StartedPostgreSqlContainer;
+let prisma: PrismaClient;
+let yoga: ReturnType<typeof creerServeur>;
+
+beforeAll(async () => {
+  container = await new PostgreSqlContainer('postgres:17').start();
+  const url = container.getConnectionUri();
+  execSync('pnpm exec prisma migrate deploy', {
+    env: { ...process.env, DATABASE_URL: url },
+    stdio: 'pipe',
+  });
+  prisma = creerPrismaClient(url);
+  yoga = creerServeur(prisma);
+}, 120_000);
+
+afterAll(async () => {
+  await prisma?.$disconnect();
+  await container?.stop();
+});
+
+async function gql(query: string, variables?: Record<string, unknown>) {
+  const response = await yoga.fetch('http://localhost/graphql', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  });
+  return response.json();
+}
+
+describe('Capability GraphQL (intégration PostgreSQL)', () => {
+  it('crée une capacité avec un number généré et la liste', async () => {
+    const created = await gql(
+      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId name } }`,
+      { i: { name: 'Order management' } },
+    );
+    expect(created.errors).toBeUndefined();
+    expect(created.data.createCapability.refId).toBe('CAP01');
+
+    const list = await gql(`{ capabilities { name } }`);
+    expect(list.data.capabilities.map((c: { name: string }) => c.name)).toContain(
+      'Order management',
+    );
+  });
+
+  it('une capacité liée à une application est couverte, sinon en écart', async () => {
+    const cap = (
+      await gql(`mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`, {
+        i: { name: 'Billing' },
+      })
+    ).data.createCapability;
+
+    const before = await gql(`{ gaps { sysId } }`);
+    expect(before.data.gaps.map((c: { sysId: string }) => c.sysId)).toContain(cap.sysId);
+
+    const app = (
+      await gql(`mutation ($i: ApplicationInput!) { creerApplication(input: $i) { id } }`, {
+        i: { nom: 'CRM', responsableMetier: 'X', statut: 'En service' },
+      })
+    ).data.creerApplication;
+
+    const link = await gql(
+      `mutation ($a: ID!, $c: ID!) { linkApplicationToCapability(applicationId: $a, capabilityId: $c) }`,
+      { a: app.id, c: cap.sysId },
+    );
+    expect(link.errors).toBeUndefined();
+    expect(link.data.linkApplicationToCapability).toBe(true);
+
+    const cov = await gql(`{ coverage { capability { sysId } applicationCount } }`);
+    const entry = cov.data.coverage.find(
+      (e: { capability: { sysId: string } }) => e.capability.sysId === cap.sysId,
+    );
+    expect(entry.applicationCount).toBe(1);
+
+    const after = await gql(`{ gaps { sysId } }`);
+    expect(after.data.gaps.map((c: { sysId: string }) => c.sysId)).not.toContain(cap.sysId);
+  });
+
+  it('remonte une erreur de validation pour une capacité sans nom', async () => {
+    const res = await gql(
+      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`,
+      { i: { name: '  ' } },
+    );
+    expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION');
+  });
+
+  it('re-parente une capacité et recalcule la référence en cascade', async () => {
+    const create = async (name: string, parentId?: string) =>
+      (
+        await gql(
+          `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId } }`,
+          { i: parentId === undefined ? { name } : { name, parentId } },
+        )
+      ).data.createCapability;
+    const refOf = async (sysId: string) =>
+      (await gql(`query ($id: ID!) { capabilityById(sysId: $id) { refId } }`, { id: sysId })).data
+        .capabilityById.refId;
+
+    const a = await create('Target management');
+    const b = await create('Source management');
+    const x = await create('Branch', b.sysId);
+    const y = await create('Leaf', x.sysId);
+
+    await gql(
+      `mutation ($id: ID!, $i: CapabilityInput!) { updateCapability(sysId: $id, input: $i) { refId } }`,
+      { id: x.sysId, i: { name: 'Branch', parentId: a.sysId } },
+    );
+
+    expect(await refOf(x.sysId)).toBe(`${a.refId}.01`);
+    expect(await refOf(y.sysId)).toBe(`${a.refId}.01.01`);
+  });
+});

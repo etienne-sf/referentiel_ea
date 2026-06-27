@@ -1,9 +1,10 @@
 import { Admin, Layout, Menu, Resource, useSidebarState, type LayoutProps } from 'react-admin';
 import { ApplicationCreate, ApplicationEdit, ApplicationList } from './applications';
+import { CapabilityCreate, CapabilityEdit, CapabilityList } from './capabilities';
+import { CoverageList } from './coverage';
 import { dataProvider } from './dataProvider';
 
-// Densité réduite : champs compacts pleine largeur (anomalie #5) ; menu replié
-// à 0 quand il est fermé.
+// Densité réduite (anomalie #5) ; menu replié à 0 quand fermé.
 const themeCompact = {
   sidebar: { closedWidth: 0 },
   components: {
@@ -13,12 +14,14 @@ const themeCompact = {
   },
 };
 
-// Le menu se referme après navigation (anomalie #2/#3 partiel).
 const MonMenu = () => {
   const [, setOpen] = useSidebarState();
+  const close = () => setOpen(false);
   return (
     <Menu>
-      <Menu.Item to="/applications" primaryText="Applications" onClick={() => setOpen(false)} />
+      <Menu.Item to="/applications" primaryText="Applications" onClick={close} />
+      <Menu.Item to="/capabilities" primaryText="Capacités" onClick={close} />
+      <Menu.Item to="/coverage" primaryText="Couverture" onClick={close} />
     </Menu>
   );
 };
@@ -26,12 +29,7 @@ const MonMenu = () => {
 const MonLayout = (props: LayoutProps) => <Layout {...props} menu={MonMenu} />;
 
 export const App = () => (
-  <Admin
-    dataProvider={dataProvider}
-    layout={MonLayout}
-    theme={themeCompact}
-    title="Référentiel EA — Catalogue des applications"
-  >
+  <Admin dataProvider={dataProvider} layout={MonLayout} theme={themeCompact} title="Référentiel EA">
     <Resource
       name="applications"
       options={{ label: 'Applications' }}
@@ -40,5 +38,14 @@ export const App = () => (
       edit={ApplicationEdit}
       create={ApplicationCreate}
     />
+    <Resource
+      name="capabilities"
+      options={{ label: 'Capacités' }}
+      recordRepresentation="name"
+      list={CapabilityList}
+      edit={CapabilityEdit}
+      create={CapabilityCreate}
+    />
+    <Resource name="coverage" options={{ label: 'Couverture' }} list={CoverageList} />
   </Admin>
 );

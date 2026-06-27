@@ -5,6 +5,7 @@ Cette documentation décrit l'usage de l'outil **tel qu'il existe aujourd'hui**.
 ## Sommaire
 
 - [Catalogue des applications](./catalogue-des-applications.md)
+- [Capacités métier](./capacites-metier.md)
 
 ## Accès à l'outil
 

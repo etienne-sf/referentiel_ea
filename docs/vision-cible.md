@@ -71,7 +71,7 @@ Fondé sur les référentiels établis : **ArchiMate 3** (couches Stratégie / M
 - **B2. Cartographies & visualisations** — vues par couche, diagrammes de flux, **heatmaps** (criticité, dette, couverture), **matrices** (application × capacité, application × donnée), graphes interactifs.
 - **B3. Analyse d'impact & d'écarts** — « si je décommissionne X, qu'est-ce qui casse ? », gap analysis AS-IS/TO-BE.
 - **B4. Cycle de vie & dimension temporelle** — états dans le temps, plateaux, vue « à une date ».
-- **B5. Gouvernance & qualité des données** — complétude, ownership, revue périodique, workflows de validation, **historique/audit**. **Aucune suppression physique** : suppression logique uniquement (`docs/adr/0010`).
+- **B5. Gouvernance & qualité des données** — complétude, ownership, revue périodique, workflows de validation, **historique/audit**. **Aucune suppression physique** : suppression logique uniquement (`docs/adr/0010`). **Règles de vérification du modèle** (cohérence — ex. interdire une relation entre un objet actif et un objet retiré), centralisées plutôt qu'en dur dans les IHM.
 - **B6. Habilitations (RBAC)** — rôles d'accès différenciés.
 - **B7. Import / export & intégrations** — import Excel/CSV, connecteurs (CMDB, cloud, SAP, découverte), **API** (GraphQL), export (Excel, **ArchiMate Open Exchange Format**, diagrammes).
 - **B8. Recherche & requêtage** — recherche transverse, requêtes sur le graphe, filtres.
