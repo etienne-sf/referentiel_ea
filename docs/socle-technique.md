@@ -1,0 +1,95 @@
+# Socle technique — spécifications transverses
+
+Capacités **transverses** s'appliquant à **toutes les entités / tous les écrans** du référentiel. Ce socle complète les décisions déjà actées (réutilisées telles quelles) :
+
+- conventions de tables ServiceNow (`docs/adr/0011`) ; **pas de suppression physique** (`docs/adr/0010`) ;
+- **validation faisant autorité côté serveur** (`docs/adr/0006`) ; code anglais / IHM française (i18n à venir) ;
+- **composant de liste maison encapsulant MUI X DataGrid**, remplaçable de façon transparente (`docs/adr/0013`).
+
+> Statut : **spécification** (à implémenter par tranches). Les **décisions à confirmer** sont signalées `🟠`.
+
+---
+
+## 1. Comportement standard des listes
+
+### 1.1 Tri
+
+- Tri **par colonne affichée**, ordre **croissant / décroissant** (clic sur l'en-tête).
+
+### 1.2 Ligne de filtres par colonne
+
+- Une **première ligne** de la liste, **affichable / masquable**, contient **un champ de saisie par colonne**.
+- **Grammaire de filtre** (par champ) :
+  - `abc` → la valeur **commence par** `abc` ;
+  - `*abc` → la valeur **contient** `abc` ;
+  - `!abc` → la valeur est **différente de** `abc`.
+- 🟠 **À confirmer** : insensible à la casse ? combinaison du `!` avec `*` (`!*abc` = « ne contient pas ») ? `abc*` accepté ? Recommandation : **insensible à la casse**, `!` = négation du critère (`!abc` ≠ `abc`, `!*abc` = ne contient pas), un champ vide = pas de filtre.
+
+### 1.3 Critères (clic droit) et barre de critères
+
+- **Clic droit sur une valeur** → menu : **« Filtrer sur cette valeur »** (ne garder que les lignes égales) ou **« Exclure cette valeur »**.
+- La **liste des critères actifs** est affichée **au-dessus de la liste** (puces supprimables).
+- 🟠 **Combinaison** : recommandation — **ET** entre colonnes ; **OU** entre critères « inclure » d'une même colonne ; la ligne de filtres (1.2) et les critères (1.3) se cumulent en **ET**.
+
+### 1.4 Édition en ligne des cellules
+
+- Les **cellules sont éditables** directement dans la liste ; **les règles de gestion des formulaires s'appliquent** (validation serveur, mêmes contraintes).
+- ✅ **Acquis** : fourni en **standard par MUI X DataGrid** (Community) — voir ADR 0013. L'édition d'une cellule appelle `update` (validation serveur, ADR 0006) ; pas de suppression (ADR 0010). Disponible **dès la 1ʳᵉ tranche**, sans RA Enterprise.
+
+### 1.5 Application
+
+- Ces comportements sont **génériques** : toute liste (applications, capacités, futures entités) en bénéficie via le **composant de liste maison** encapsulant MUI X (ADR 0013).
+
+---
+
+## 2. Listes de valeurs (LOV) paramétrables
+
+Remplace les **listes fermées codées en dur** (aujourd'hui : statut, criticité, nombre d'utilisateurs…) par un **référentiel de valeurs administrable sans code**.
+
+### 2.1 Modèle
+
+- Une **liste de valeurs** est identifiée par son **nom = `NomDeLaTable.NomDuChamp`** (ex. `Application.status`).
+- Chaque liste contient des **entrées** :
+  - **code** (valeur stockée, stable) ;
+  - **libellé** (affiché à l'utilisateur) ;
+  - **numéro d'ordre** (ordre d'affichage dans les listes déroulantes) ;
+  - **statut actif / inactif**.
+- Tables aux conventions ADR 0011 (`sys_id`, `ref_id`, `sys_*`).
+- 🟠 **À confirmer** : deux tables (`list_of_values` + `list_of_values_entry`) ou une seule avec colonne « nom de liste » ? Recommandation : **deux tables** (la liste, puis ses entrées).
+
+### 2.2 Écran d'administration
+
+- **La liste des listes** est affichée, avec les colonnes : **nom** (`Table.Champ`), **code**, **libellé**, **numéro d'ordre**, **statut actif/inactif** — éditables (CRUD des entrées).
+
+### 2.3 Sémantique actif / inactif (cohérent ADR 0010)
+
+- Une entrée **inactive** n'est **plus proposée** à la saisie de **nouvelles** valeurs…
+- … mais les enregistrements **existants** qui la référencent **restent valides** (historique conservé, pas de suppression).
+- La **validation serveur** d'un champ à liste fermée vérifie que la valeur est un **code de la LOV** correspondante.
+
+### 2.4 Migration
+
+- Les listes fermées actuelles (`Application.statut`, `Application.criticiteMetier`, `Application.nombreUtilisateurs`) deviennent des **LOV** ; la validation domaine interroge la LOV au lieu d'un tableau codé.
+- 🟠 **À confirmer** : périmètre de migration (toutes en une fois, ou au fil de l'eau).
+
+---
+
+## 3. Découpage proposé en tranches
+
+Le socle est trop gros pour une seule tranche. Ordre suggéré :
+
+1. **Composant de liste encapsulant MUI X** (fonctions **standard** : tri, filtres, visibilité des colonnes, **édition inline**), appliqué aux listes existantes (applications, capacités).
+2. **Ligne de filtres toujours visible** + grammaire `abc` / `*abc` / `!abc` (surcouche sur le `filterModel`).
+3. **Critères clic droit + barre de critères**.
+4. **LOV — administration** (CRUD des listes et entrées) + **intégration** (la validation et les listes déroulantes lisent la LOV ; migration des listes fermées actuelles).
+
+---
+
+## 4. Décisions
+
+- **✅ Architecture** : composant maison encapsulant **MUI X DataGrid**, on démarre sur ses fonctions **standard** (ADR 0013).
+- **✅ 1.4** édition en ligne : **acquise** via MUI X (standard).
+- 🟠 **1.2** grammaire de filtre (casse, `!*`, `abc*`) — à figer à la tranche 2.
+- 🟠 **1.3** combinaison des critères (ET/OU) — à figer à la tranche 3.
+- 🟠 **2.1** une ou deux tables LOV — à figer à la tranche 4.
+- 🟠 **2.4** périmètre de migration des listes fermées — à figer à la tranche 4.
