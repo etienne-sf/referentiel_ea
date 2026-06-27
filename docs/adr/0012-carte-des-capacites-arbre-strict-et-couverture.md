@@ -7,7 +7,7 @@ La carte des capacités métier est un **arbre strict** :
 - chaque capacité a **au plus un parent** (relation `parent` récursive) ;
 - **profondeur libre** (pas de niveaux figés) ; les capacités **racines** (sans parent) sont les **domaines** de capacités ;
 - **identité** : `sys_id` technique ; le **nom est unique parmi les capacités sœurs** (même parent), pas d'unicité globale forcée.
-- **référence (`ref_id`)** : **hiérarchique** (ADR 0011) — racine `CAP01`, enfant `CAP01.01`… Triée, la liste révèle l'arbre. **Recalculée au re-parentage** et **propagée aux descendants**.
+- **numéro (`number`)** : **hiérarchique** (ADR 0011) — racine `CAP01`, enfant `CAP01.01`… Trié, la liste révèle l'arbre. **Recalculé au re-parentage** et **propagé aux descendants**.
 
 La **complétude** (couvrir toute l'entreprise) est un **objectif de gouvernance / d'ateliers métier**, **non contrainte** par l'outil.
 
@@ -31,5 +31,5 @@ Relation **application ↔ capacité** de cardinalité **many-to-many** (« l'ap
 
 ## Conséquences
 
-- La table de **lien** application ↔ capacité porte `sys_id` + colonnes d'audit, **mais pas de `ref_id`** (ce n'est pas une entité référencée par les utilisateurs) — exception assumée à l'ADR 0011.
+- La table de **lien** application ↔ capacité porte `sys_id` + colonnes d'audit, **mais pas de `number`** (ce n'est pas une entité référencée par les utilisateurs) — exception assumée à l'ADR 0011.
 - Le **re-parentage** d'une capacité doit **interdire les cycles** (une capacité ne peut pas devenir son propre ancêtre).

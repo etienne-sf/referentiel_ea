@@ -18,6 +18,7 @@ const prisma = creerPrismaClient(url);
 const applications = [
   {
     id: 'seed-crm',
+    number: 'APP000001',
     nom: 'CRM commercial',
     statut: 'En service',
     responsableMetier: 'Jean Dupont',
@@ -30,6 +31,7 @@ const applications = [
   },
   {
     id: 'seed-paie',
+    number: 'APP000002',
     nom: 'Outil de paie',
     statut: 'En service',
     responsableMetier: 'Claire Bernard',
@@ -39,6 +41,7 @@ const applications = [
   },
   {
     id: 'seed-portail-rh',
+    number: 'APP000003',
     nom: 'Portail RH',
     statut: 'En projet',
     responsableMetier: 'Sophie Leroy',
@@ -51,6 +54,12 @@ const applications = [
 const applicationCount = await prisma.application.count();
 if (applicationCount === 0) {
   await prisma.application.createMany({ data: applications });
+  // Le compteur APP continue après les numéros seedés (APP000001..3).
+  await prisma.sysNumber.upsert({
+    where: { scope: 'APP' },
+    create: { scope: 'APP', next: applications.length + 1 },
+    update: { next: applications.length + 1 },
+  });
   console.log(`Seed : ${applications.length} applications d'exemple insérées.`);
 } else {
   console.log(`Seed applications ignoré : ${applicationCount} déjà présentes.`);

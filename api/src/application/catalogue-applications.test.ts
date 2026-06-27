@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { creerCatalogueApplications } from './catalogue-applications.js';
 import { RepositoryApplicationsEnMemoire } from '../adapters/outbound/persistence/in-memory-application-repository.js';
+import { InMemorySequenceCounter } from '../adapters/outbound/persistence/in-memory-sequence-counter.js';
 import { ErreurValidation } from '../domain/errors.js';
 import {
   CRITICITES,
@@ -15,6 +16,7 @@ function creerCatalogueDeTest() {
   return creerCatalogueApplications({
     repository: new RepositoryApplicationsEnMemoire(),
     genererId: () => `app-${++compteur}`,
+    counter: new InMemorySequenceCounter(),
   });
 }
 
@@ -34,6 +36,7 @@ describe('Catalogue des applications', () => {
     const relue = await catalogue.applicationParId('app-1');
     expect(relue).toEqual({
       id: 'app-1',
+      number: 'APP000001',
       nom: 'CRM commercial',
       responsableMetier: 'Jean Dupont',
       statut: 'En service',
@@ -82,7 +85,12 @@ describe('Catalogue des applications', () => {
     const creee = await catalogue.creerApplication({ ...obligatoiresValides, ...optionnels });
     const relue = await catalogue.applicationParId(creee.id);
 
-    expect(relue).toEqual({ id: creee.id, ...obligatoiresValides, ...optionnels });
+    expect(relue).toEqual({
+      id: creee.id,
+      number: creee.number,
+      ...obligatoiresValides,
+      ...optionnels,
+    });
   });
 
   it('refuse une criticité hors de la liste fermée', async () => {

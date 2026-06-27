@@ -32,6 +32,7 @@ export function creerServeur(prisma: PrismaClient) {
   const catalogue = creerCatalogueApplications({
     repository: new RepositoryApplicationsPrisma(prisma),
     genererId: () => randomUUID(),
+    counter: new PrismaSequenceCounter(prisma),
   });
 
   const capabilityRepository = new PrismaCapabilityRepository(prisma);

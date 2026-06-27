@@ -10,6 +10,11 @@ import {
 import { ErreurValidation } from '../domain/errors.js';
 import type { ApplicationRepository } from '../domain/ports/application-repository.js';
 import type { ListQuery, Page } from '../domain/ports/list-query.js';
+import type { SequenceCounter } from '../domain/ports/sequence-counter.js';
+
+// Numéro fonctionnel linéaire (donnée non hiérarchique, ADR 0011) : APP000001.
+const APPLICATION_PREFIX = 'APP';
+const SEQUENCE_WIDTH = 6;
 
 export interface DonneesApplication {
   readonly nom: string;
@@ -26,6 +31,7 @@ export interface DonneesApplication {
 export interface DependancesCatalogue {
   readonly repository: ApplicationRepository;
   readonly genererId: () => string;
+  readonly counter: SequenceCounter;
 }
 
 export interface CatalogueApplications {
@@ -67,9 +73,10 @@ function valider(donnees: DonneesApplication): void {
   }
 }
 
-function construire(id: string, donnees: DonneesApplication): Application {
+function construire(id: string, numero: string, donnees: DonneesApplication): Application {
   return {
     id,
+    number: numero,
     nom: donnees.nom,
     statut: donnees.statut,
     responsableMetier: donnees.responsableMetier,
@@ -90,14 +97,20 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
   return {
     async creerApplication(donnees) {
       valider(donnees);
-      const application = construire(deps.genererId(), donnees);
+      const sequence = await deps.counter.next(APPLICATION_PREFIX);
+      const numero = `${APPLICATION_PREFIX}${String(sequence).padStart(SEQUENCE_WIDTH, '0')}`;
+      const application = construire(deps.genererId(), numero, donnees);
       await deps.repository.enregistrer(application);
       return application;
     },
 
     async modifierApplication(id, donnees) {
       valider(donnees);
-      const application = construire(id, donnees);
+      const existante = await deps.repository.parId(id);
+      if (existante === undefined) {
+        throw new ErreurValidation([`L'application « ${id} » n'existe pas.`]);
+      }
+      const application = construire(id, existante.number, donnees);
       await deps.repository.mettreAJour(application);
       return application;
     },

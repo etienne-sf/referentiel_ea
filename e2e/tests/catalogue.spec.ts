@@ -40,17 +40,19 @@ test('créer une application (avec accents) puis la retrouver dans la liste', as
   await expect(page.getByText('Café résumé E2E')).toBeVisible();
 });
 
-test('ouvrir la fiche via « Éditer » affiche le titre « Application {nom} »', async ({ page }) => {
+test('le lien « Numéro » ouvre la fiche et affiche le titre « Application {nom} »', async ({
+  page,
+}) => {
   await page.goto('/');
   const ligne = page.getByRole('row').filter({ hasText: 'Outil de paie' });
-  await ligne.getByRole('button', { name: 'Éditer' }).click();
+  await ligne.getByRole('button').first().click(); // le numéro est un lien vers la fiche
   await expect(page.getByText('Application Outil de paie')).toBeVisible();
 });
 
 test('aucun bouton de suppression sur la fiche (ADR 0010)', async ({ page }) => {
   await page.goto('/');
   const ligne = page.getByRole('row').filter({ hasText: 'Outil de paie' });
-  await ligne.getByRole('button', { name: 'Éditer' }).click();
+  await ligne.getByRole('button').first().click();
 
   await expect(page.getByRole('button', { name: /^save$|enregistrer/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /^delete$|supprimer/i })).toHaveCount(0);

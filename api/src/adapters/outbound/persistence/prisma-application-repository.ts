@@ -15,6 +15,7 @@ import type {
 
 // Champs autorisés au tri / filtre (anti-injection de champ arbitraire).
 const ALLOWED_FIELDS = new Set([
+  'number',
   'nom',
   'statut',
   'responsableMetier',
@@ -68,6 +69,7 @@ function orderByFrom(sort: readonly SortItem[]): Prisma.ApplicationOrderByWithRe
 
 interface LigneApplication {
   id: string;
+  number: string;
   nom: string;
   statut: string;
   responsableMetier: string;
@@ -82,6 +84,7 @@ interface LigneApplication {
 function versDomaine(ligne: LigneApplication): Application {
   return {
     id: ligne.id,
+    number: ligne.number,
     nom: ligne.nom,
     statut: ligne.statut as StatutCycleDeVie,
     responsableMetier: ligne.responsableMetier,
@@ -100,6 +103,7 @@ function versDomaine(ligne: LigneApplication): Application {
 
 function versColonnes(application: Application) {
   return {
+    number: application.number,
     nom: application.nom,
     statut: application.statut,
     responsableMetier: application.responsableMetier,

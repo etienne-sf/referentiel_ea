@@ -78,6 +78,7 @@ function versDonnees(input: EntreeApplication): DonneesApplication {
 const ApplicationType = builder.objectRef<Application>('Application').implement({
   fields: (t) => ({
     id: t.exposeID('id'),
+    number: t.exposeString('number'),
     nom: t.exposeString('nom'),
     statut: t.exposeString('statut'),
     responsableMetier: t.exposeString('responsableMetier'),
@@ -207,7 +208,7 @@ builder.queryFields((t) => ({
 const CapabilityType = builder.objectRef<Capability>('Capability').implement({
   fields: (t) => ({
     sysId: t.exposeID('sysId'),
-    refId: t.exposeString('refId'),
+    number: t.exposeString('number'),
     name: t.exposeString('name'),
     description: t.exposeString('description', { nullable: true }),
     parentId: t.exposeID('parentId', { nullable: true }),

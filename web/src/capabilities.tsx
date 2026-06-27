@@ -51,7 +51,7 @@ const CapabilityForm = () => (
 export const CapabilityList = () => (
   <List>
     <Datagrid rowClick="edit">
-      <TextField source="refId" label="Réf." />
+      <TextField source="number" label="Numéro" />
       <TextField source="name" label="Nom" />
       <ReferenceField source="parentId" reference="capabilities" label="Parent" link={false}>
         <TextField source="name" />

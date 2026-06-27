@@ -19,7 +19,7 @@ export interface Column {
   editable?: boolean;
   flex?: number;
   width?: number;
-  type?: 'text' | 'singleSelect';
+  type?: 'text' | 'singleSelect' | 'link';
   options?: readonly string[];
 }
 
@@ -52,19 +52,6 @@ const OPERATORS: Record<string, string> = {
   isEmpty: 'IS_EMPTY',
   isNotEmpty: 'IS_NOT_EMPTY',
 };
-
-function toGridColumns(columns: Column[]): GridColDef[] {
-  return columns.map((column) => ({
-    field: column.field,
-    headerName: column.headerName,
-    editable: column.editable ?? false,
-    ...(column.flex !== undefined && { flex: column.flex }),
-    ...(column.width !== undefined && { width: column.width }),
-    ...(column.type === 'singleSelect'
-      ? { type: 'singleSelect' as const, valueOptions: column.options ? [...column.options] : [] }
-      : {}),
-  }));
-}
 
 export interface DataListProps {
   resource: string;
@@ -131,22 +118,34 @@ export const DataList = ({ resource, columns }: DataListProps) => {
     [provider, resource],
   );
 
-  // Colonne d'action : ouvrir la fiche (formulaire complet).
-  const gridColumns: GridColDef[] = [
-    ...toGridColumns(columns),
-    {
-      field: '__edit',
-      headerName: '',
-      sortable: false,
-      filterable: false,
-      width: 90,
-      renderCell: (params: GridRenderCellParams) => (
-        <Button size="small" onClick={() => redirect('edit', resource, params.id)}>
-          Éditer
-        </Button>
-      ),
-    },
-  ];
+  // Une colonne de type « link » est en lecture seule et ouvre la fiche.
+  const gridColumns: GridColDef[] = columns.map((column) => {
+    const base: GridColDef = {
+      field: column.field,
+      headerName: column.headerName,
+      editable: column.type === 'link' ? false : (column.editable ?? false),
+      ...(column.flex !== undefined && { flex: column.flex }),
+      ...(column.width !== undefined && { width: column.width }),
+    };
+    if (column.type === 'singleSelect') {
+      return {
+        ...base,
+        type: 'singleSelect',
+        valueOptions: column.options ? [...column.options] : [],
+      };
+    }
+    if (column.type === 'link') {
+      return {
+        ...base,
+        renderCell: (params: GridRenderCellParams) => (
+          <Button size="small" variant="text" onClick={() => redirect('edit', resource, params.id)}>
+            {String(params.value ?? '')}
+          </Button>
+        ),
+      };
+    }
+    return base;
+  });
 
   return (
     <Box sx={{ height: 'calc(100vh - 180px)', width: '100%' }}>

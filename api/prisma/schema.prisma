@@ -11,6 +11,7 @@ datasource db {
 // dans le domaine côté serveur (ADR 0006), pas dans le schéma de base.
 model Application {
   id                 String  @id
+  number             String  @unique
   nom                String
   statut             String
   responsableMetier  String
@@ -29,7 +30,7 @@ model Application {
 // Conventions communes ServiceNow (ADR 0011) ; carte des capacités (ADR 0012).
 model Capability {
   sys_id         String   @id
-  ref_id         String   @unique
+  number         String   @unique
   name           String
   description    String?
   parent_id      String?
@@ -64,7 +65,7 @@ model ApplicationCapability {
   @@map("application_capability")
 }
 
-// Compteurs de séquence de la référence (`ref_id`), par scope (ADR 0011).
+// Compteurs de séquence du numéro (`number`), par scope (ADR 0011).
 model SysNumber {
   scope String @id
   next  Int

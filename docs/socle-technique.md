@@ -54,7 +54,7 @@ Remplace les **listes fermées codées en dur** (aujourd'hui : statut, criticit�
   - **libellé** (affiché à l'utilisateur) ;
   - **numéro d'ordre** (ordre d'affichage dans les listes déroulantes) ;
   - **statut actif / inactif**.
-- Tables aux conventions ADR 0011 (`sys_id`, `ref_id`, `sys_*`).
+- Tables aux conventions ADR 0011 (`sys_id`, `number`, `sys_*`).
 - 🟠 **À confirmer** : deux tables (`list_of_values` + `list_of_values_entry`) ou une seule avec colonne « nom de liste » ? Recommandation : **deux tables** (la liste, puis ses entrées).
 
 ### 2.2 Écran d'administration

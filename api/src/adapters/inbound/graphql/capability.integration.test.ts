@@ -37,11 +37,11 @@ async function gql(query: string, variables?: Record<string, unknown>) {
 describe('Capability GraphQL (intégration PostgreSQL)', () => {
   it('crée une capacité avec un number généré et la liste', async () => {
     const created = await gql(
-      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId name } }`,
+      `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId number name } }`,
       { i: { name: 'Order management' } },
     );
     expect(created.errors).toBeUndefined();
-    expect(created.data.createCapability.refId).toBe('CAP01');
+    expect(created.data.createCapability.number).toBe('CAP01');
 
     const list = await gql(`{ capabilities { name } }`);
     expect(list.data.capabilities.map((c: { name: string }) => c.name)).toContain(
@@ -94,13 +94,13 @@ describe('Capability GraphQL (intégration PostgreSQL)', () => {
     const create = async (name: string, parentId?: string) =>
       (
         await gql(
-          `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId refId } }`,
+          `mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId number } }`,
           { i: parentId === undefined ? { name } : { name, parentId } },
         )
       ).data.createCapability;
     const refOf = async (sysId: string) =>
-      (await gql(`query ($id: ID!) { capabilityById(sysId: $id) { refId } }`, { id: sysId })).data
-        .capabilityById.refId;
+      (await gql(`query ($id: ID!) { capabilityById(sysId: $id) { number } }`, { id: sysId })).data
+        .capabilityById.number;
 
     const a = await create('Target management');
     const b = await create('Source management');
@@ -108,11 +108,11 @@ describe('Capability GraphQL (intégration PostgreSQL)', () => {
     const y = await create('Leaf', x.sysId);
 
     await gql(
-      `mutation ($id: ID!, $i: CapabilityInput!) { updateCapability(sysId: $id, input: $i) { refId } }`,
+      `mutation ($id: ID!, $i: CapabilityInput!) { updateCapability(sysId: $id, input: $i) { number } }`,
       { id: x.sysId, i: { name: 'Branch', parentId: a.sysId } },
     );
 
-    expect(await refOf(x.sysId)).toBe(`${a.refId}.01`);
-    expect(await refOf(y.sysId)).toBe(`${a.refId}.01.01`);
+    expect(await refOf(x.sysId)).toBe(`${a.number}.01`);
+    expect(await refOf(y.sysId)).toBe(`${a.number}.01.01`);
   });
 });

@@ -6,7 +6,7 @@ Une **capacité métier** décrit **ce que l'organisation est capable de faire**
 
 Le menu **Capacités** affiche la liste, avec :
 
-- **Réf.** — la **référence** hiérarchique (ex. `CAP01`, `CAP01.01`…) : en triant sur cette colonne, la **hiérarchie** apparaît,
+- **Numéro** — le **numéro** hiérarchique (ex. `CAP01`, `CAP01.01`…) : en triant sur cette colonne, la **hiérarchie** apparaît,
 - **Nom**,
 - **Parent** — la capacité de niveau supérieur (vide pour un domaine racine).
 
@@ -20,7 +20,7 @@ Le formulaire (identique en création et en modification) comporte :
 - **Description** (optionnel) ;
 - **Capacité parente** (optionnel) — laisser vide pour un **domaine racine**.
 
-La **référence** (`CAP01`, `CAP01.01`…) est attribuée automatiquement et reflète la position dans l'arbre. Si vous **changez le parent**, la référence est **recalculée** (ainsi que celles des sous-capacités).
+Le **numéro** (`CAP01`, `CAP01.01`…) est attribué automatiquement et reflète la position dans l'arbre. Si vous **changez le parent**, le numéro est **recalculé** (ainsi que ceux des sous-capacités).
 
 Règles vérifiées par le serveur : le nom est obligatoire ; deux capacités **sœurs** (même parent) ne peuvent pas porter le même nom ; on ne peut pas créer de **cycle** (une capacité ne peut pas devenir sa propre ancêtre).
 
