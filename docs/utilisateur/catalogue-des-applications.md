@@ -11,7 +11,7 @@ Le catalogue recense les **applications** du SI. Une application y est une _appl
 - **afficher / masquer des colonnes** et **paginer** (réglages en bas) ;
 - **éditer en ligne** : **double-cliquer** sur une cellule pour modifier sa valeur directement dans la liste.
 
-Le **tri, les filtres et la pagination sont exécutés côté base de données** (conçu pour de **gros volumes**). Le bouton **« Éditer »** d'une ligne ouvre la **fiche complète** (formulaire).
+Le **tri, les filtres et la pagination sont exécutés côté base de données** (conçu pour de **gros volumes**). La première colonne **« Numéro »** (l'identifiant fonctionnel, ex. `APP000001`) est en lecture seule : **chaque numéro est un lien** qui ouvre la **fiche complète** (formulaire).
 
 ## Créer une application
 
@@ -42,7 +42,7 @@ Les champs **Statut**, **Criticité** et **Nombre d'utilisateurs** sont des **li
 Deux possibilités :
 
 - **En ligne** : **double-cliquer** sur une cellule de la liste, saisir la nouvelle valeur, valider (`Entrée`). Les **mêmes règles** que le formulaire s'appliquent (la **validation serveur** fait foi ; en cas d'erreur, la cellule revient à sa valeur).
-- **Par la fiche** : cliquer sur **« Éditer »** sur la ligne ; la fiche s'ouvre avec le **même formulaire** que la création (titre « Application {nom} »). Modifier puis **Enregistrer**.
+- **Par la fiche** : cliquer sur le **numéro** de la ligne (lien) ; la fiche s'ouvre avec le **même formulaire** que la création (titre « Application {nom} »). Modifier puis **Enregistrer**.
 
 ## Décommissionner une application
 

@@ -14,6 +14,7 @@ export type NombreUtilisateurs = (typeof NOMBRES_UTILISATEURS)[number];
 
 export interface Application {
   readonly id: string;
+  readonly number: string;
   readonly nom: string;
   readonly statut: StatutCycleDeVie;
   readonly responsableMetier: string;

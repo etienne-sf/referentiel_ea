@@ -62,6 +62,7 @@ const ApplicationForm = () => (
 // Colonnes de la liste (socle technique) : tri/filtre/pagination côté base,
 // cellules éditables en ligne (validation serveur via update).
 const APPLICATION_COLUMNS: Column[] = [
+  { field: 'number', headerName: 'Numéro', type: 'link', width: 130 },
   { field: 'nom', headerName: 'Nom', editable: true, flex: 1 },
   { field: 'statut', headerName: 'Statut', editable: true, type: 'singleSelect', options: STATUTS },
   { field: 'responsableMetier', headerName: 'Responsable métier', editable: true, flex: 1 },

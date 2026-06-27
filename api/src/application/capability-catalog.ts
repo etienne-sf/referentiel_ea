@@ -10,10 +10,10 @@ function level(value: number): string {
   return String(value).padStart(LEVEL_WIDTH, '0');
 }
 
-/** Dernier segment d'une référence (« CAP01.02 » → « 02 »). */
-function lastSegment(refId: string): string {
-  const dot = refId.lastIndexOf('.');
-  return dot === -1 ? refId : refId.slice(dot + 1);
+/** Dernier segment d'un numéro hiérarchique (« CAP01.02 » → « 02 »). */
+function lastSegment(value: string): string {
+  const dot = value.lastIndexOf('.');
+  return dot === -1 ? value : value.slice(dot + 1);
 }
 
 export interface CapabilityInput {
@@ -63,13 +63,15 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
   }
 
   /**
-   * Référence hiérarchique (ADR 0011/0012) : racine = `CAP01`, enfant =
-   * `<ref du parent>.01`. Triée, la liste révèle l'arbre.
+   * Numéro hiérarchique (ADR 0011/0012) : racine = `CAP01`, enfant =
+   * `<numéro du parent>.01`. Trié, la liste révèle l'arbre.
    */
-  async function newRefId(parent: Capability | undefined): Promise<string> {
+  async function nextNumber(parent: Capability | undefined): Promise<string> {
     const scope = parent?.sysId ?? CAPABILITY_PREFIX;
     const sequence = level(await deps.counter.next(scope));
-    return parent === undefined ? `${CAPABILITY_PREFIX}${sequence}` : `${parent.refId}.${sequence}`;
+    return parent === undefined
+      ? `${CAPABILITY_PREFIX}${sequence}`
+      : `${parent.number}.${sequence}`;
   }
 
   return {
@@ -92,7 +94,7 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       const now = deps.now();
       const capability: Capability = {
         sysId: deps.generateSysId(),
-        refId: await newRefId(parent),
+        number: await nextNumber(parent),
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),
@@ -138,15 +140,15 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       const now = deps.now();
       const parentChanged = (input.parentId ?? null) !== (existing.parentId ?? null);
 
-      // Re-parentage : la référence est recalculée et propagée aux descendants.
-      let refId = existing.refId;
+      // Re-parentage : le numéro est recalculé et propagé aux descendants.
+      let number = existing.number;
       if (parentChanged) {
-        refId = await newRefId(newParent);
+        number = await nextNumber(newParent);
       }
 
       const updated: Capability = {
         sysId: existing.sysId,
-        refId,
+        number,
         name: input.name.trim(),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.parentId !== undefined && { parentId: input.parentId }),
@@ -158,16 +160,16 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       await repository.save(updated);
 
       if (parentChanged) {
-        await recomputeDescendants(sysId, refId, now);
+        await recomputeDescendants(sysId, number, now);
       }
       return updated;
     },
   };
 
-  /** Propage la nouvelle référence d'un nœud à tout son sous-arbre (préfixe). */
+  /** Propage le nouveau numéro d'un nœud à tout son sous-arbre (préfixe). */
   async function recomputeDescendants(
     rootSysId: string,
-    rootRefId: string,
+    rootNumber: string,
     now: Date,
   ): Promise<void> {
     const childrenByParent = new Map<string, Capability[]>();
@@ -181,7 +183,7 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
 
     const stack = (childrenByParent.get(rootSysId) ?? []).map((child) => ({
       node: child,
-      refId: `${rootRefId}.${lastSegment(child.refId)}`,
+      number: `${rootNumber}.${lastSegment(child.number)}`,
     }));
 
     while (stack.length > 0) {
@@ -189,12 +191,12 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
       if (current === undefined) break;
       await repository.save({
         ...current.node,
-        refId: current.refId,
+        number: current.number,
         sysUpdatedOn: now,
         sysModCount: current.node.sysModCount + 1,
       });
       for (const child of childrenByParent.get(current.node.sysId) ?? []) {
-        stack.push({ node: child, refId: `${current.refId}.${lastSegment(child.refId)}` });
+        stack.push({ node: child, number: `${current.number}.${lastSegment(child.number)}` });
       }
     }
   }

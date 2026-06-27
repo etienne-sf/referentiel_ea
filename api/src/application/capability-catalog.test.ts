@@ -19,12 +19,12 @@ describe('Capability catalog', () => {
     const catalog = createTestCatalog();
 
     const created = await catalog.createCapability({ name: 'Customer management' });
-    expect(created.refId).toBe('CAP01');
+    expect(created.number).toBe('CAP01');
     expect(created.sysModCount).toBe(0);
 
     const reread = await catalog.capabilityById(created.sysId);
     expect(reread?.name).toBe('Customer management');
-    expect(reread?.refId).toBe('CAP01');
+    expect(reread?.number).toBe('CAP01');
   });
 
   it('builds references that reveal the hierarchy when sorted', async () => {
@@ -40,7 +40,7 @@ describe('Capability catalog', () => {
       parentId: customer.sysId,
     });
 
-    expect([customer.refId, finance.refId, leads.refId, support.refId]).toEqual([
+    expect([customer.number, finance.number, leads.number, support.number]).toEqual([
       'CAP01',
       'CAP02',
       'CAP01.01',
@@ -61,7 +61,7 @@ describe('Capability catalog', () => {
       parentId: parent.sysId,
     });
     expect(child.parentId).toBe(parent.sysId);
-    expect(child.refId).toBe('CAP01.01');
+    expect(child.number).toBe('CAP01.01');
   });
 
   it('rejects a child whose parent does not exist', async () => {
@@ -106,7 +106,7 @@ describe('Capability catalog', () => {
     const updated = await catalog.updateCapability(created.sysId, { name: 'New name' });
     expect(updated.name).toBe('New name');
     expect(updated.sysModCount).toBe(1);
-    expect(updated.refId).toBe(created.refId);
+    expect(updated.number).toBe(created.number);
   });
 
   it('re-parents a capability and recomputes its reference', async () => {
@@ -121,7 +121,7 @@ describe('Capability catalog', () => {
     });
 
     expect(moved.parentId).toBe(a.sysId);
-    expect(moved.refId).toBe('CAP01.01');
+    expect(moved.number).toBe('CAP01.01');
   });
 
   it('re-parenting cascades the new reference to descendants', async () => {
@@ -133,8 +133,8 @@ describe('Capability catalog', () => {
 
     await catalog.updateCapability(x.sysId, { name: 'X', parentId: a.sysId });
 
-    expect((await catalog.capabilityById(x.sysId))?.refId).toBe('CAP01.01');
-    expect((await catalog.capabilityById(y.sysId))?.refId).toBe('CAP01.01.01');
+    expect((await catalog.capabilityById(x.sysId))?.number).toBe('CAP01.01');
+    expect((await catalog.capabilityById(y.sysId))?.number).toBe('CAP01.01.01');
   });
 
   it('prevents creating a cycle when re-parenting', async () => {
