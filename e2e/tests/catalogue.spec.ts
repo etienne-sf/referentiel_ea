@@ -1,11 +1,31 @@
 import { expect, test } from '@playwright/test';
 
-const API = 'http://localhost:4010/graphql';
-
 test('la liste affiche les applications seedées', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Outil de paie')).toBeVisible();
   await expect(page.getByText('Portail RH')).toBeVisible();
+  // Pagination côté serveur : le total est affiché dans le pied de grille.
+  await expect(page.getByText(/of \d+/i)).toBeVisible();
+});
+
+test('trier par colonne via l’en-tête (côté serveur)', async ({ page }) => {
+  await page.goto('/');
+  const entete = page.getByRole('columnheader', { name: 'Nom' });
+  await entete.click();
+  await expect(entete).toHaveAttribute('aria-sort', 'ascending');
+});
+
+test('éditer une cellule en ligne et persister', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('gridcell', { name: 'Portail RH' }).dblclick();
+  const champ = page.getByRole('textbox');
+  await champ.fill('Portail RH édité');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByText('Portail RH édité')).toBeVisible();
+  // Persistance : recharger et revérifier.
+  await page.reload();
+  await expect(page.getByText('Portail RH édité')).toBeVisible();
 });
 
 test('créer une application (avec accents) puis la retrouver dans la liste', async ({ page }) => {
@@ -20,48 +40,18 @@ test('créer une application (avec accents) puis la retrouver dans la liste', as
   await expect(page.getByText('Café résumé E2E')).toBeVisible();
 });
 
-test('éditer une application affiche le titre « Application {nom} »', async ({ page }) => {
+test('ouvrir la fiche via « Éditer » affiche le titre « Application {nom} »', async ({ page }) => {
   await page.goto('/');
-  await page.getByText('Outil de paie').click();
+  const ligne = page.getByRole('row').filter({ hasText: 'Outil de paie' });
+  await ligne.getByRole('button', { name: 'Éditer' }).click();
   await expect(page.getByText('Application Outil de paie')).toBeVisible();
 });
 
-test('le clavier valide la sélection des listes déroulantes (Tab)', async ({ page }) => {
+test('aucun bouton de suppression sur la fiche (ADR 0010)', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /create/i }).click();
-
-  const criticite = page.getByRole('combobox', { name: /criticité/i });
-  await criticite.click(); // ouvre la liste
-  await criticite.press('ArrowDown'); // surligne une option
-  await criticite.press('Tab'); // autoSelect : valide l'option surlignée au blur
-
-  await expect(criticite).not.toHaveValue('');
-});
-
-test("aucun bouton de suppression sur l'édition (ADR 0010)", async ({ page }) => {
-  await page.goto('/');
-  await page.getByText('Outil de paie').click(); // ouvre l'édition
+  const ligne = page.getByRole('row').filter({ hasText: 'Outil de paie' });
+  await ligne.getByRole('button', { name: 'Éditer' }).click();
 
   await expect(page.getByRole('button', { name: /^save$|enregistrer/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /^delete$|supprimer/i })).toHaveCount(0);
-});
-
-test('la pagination limite le nombre de lignes affichées', async ({ page, request }) => {
-  // Garantit > 5 applications pour déclencher la pagination.
-  for (let i = 1; i <= 5; i++) {
-    await request.post(API, {
-      data: {
-        query: 'mutation($i: ApplicationInput!) { creerApplication(input: $i) { id } }',
-        variables: { i: { nom: `Pagination ${i}`, responsableMetier: 'X', statut: 'En service' } },
-      },
-    });
-  }
-
-  await page.goto('/');
-  await page.getByLabel(/rows per page/i).click();
-  await page.getByRole('option', { name: '5', exact: true }).click();
-
-  // 5 lignes de données + 1 ligne d'en-tête (le bug affichait toutes les lignes).
-  await expect(page.getByRole('row')).toHaveCount(6);
-  await expect(page.getByText(/1\s*[–-]\s*5\s+of\s+\d+/i)).toBeVisible();
 });

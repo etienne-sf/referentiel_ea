@@ -7,6 +7,7 @@ import {
   type StatutCycleDeVie,
 } from '../../../domain/application.js';
 import { ErreurValidation } from '../../../domain/errors.js';
+import type { FilterOperator, Page, SortOrder } from '../../../domain/ports/list-query.js';
 import type {
   CatalogueApplications,
   DonneesApplication,
@@ -140,6 +141,66 @@ builder.mutationType({
     }),
   }),
 });
+
+// --- Listes paginées côté serveur (socle technique, ADR 0013) ---
+
+const SortOrderEnum = builder.enumType('SortOrder', { values: ['ASC', 'DESC'] as const });
+const FilterOperatorEnum = builder.enumType('FilterOperator', {
+  values: ['CONTAINS', 'EQUALS', 'STARTS_WITH', 'ENDS_WITH', 'IS_EMPTY', 'IS_NOT_EMPTY'] as const,
+});
+
+const PaginationInput = builder.inputType('PaginationInput', {
+  fields: (t) => ({
+    page: t.int({ required: true }),
+    perPage: t.int({ required: true }),
+  }),
+});
+
+const SortItemInput = builder.inputType('SortItemInput', {
+  fields: (t) => ({
+    field: t.string({ required: true }),
+    order: t.field({ type: SortOrderEnum, required: true }),
+  }),
+});
+
+const FilterConditionInput = builder.inputType('FilterConditionInput', {
+  fields: (t) => ({
+    field: t.string({ required: true }),
+    operator: t.field({ type: FilterOperatorEnum, required: true }),
+    value: t.string({ required: false }),
+  }),
+});
+
+const ApplicationPageType = builder.objectRef<Page<Application>>('ApplicationPage').implement({
+  fields: (t) => ({
+    items: t.field({ type: [ApplicationType], resolve: (page) => [...page.items] }),
+    total: t.exposeInt('total'),
+  }),
+});
+
+builder.queryFields((t) => ({
+  applicationsPage: t.field({
+    type: ApplicationPageType,
+    args: {
+      pagination: t.arg({ type: PaginationInput, required: true }),
+      sort: t.arg({ type: [SortItemInput], required: false }),
+      filter: t.arg({ type: [FilterConditionInput], required: false }),
+    },
+    resolve: (_root, args, ctx) =>
+      ctx.catalogue.listerPageApplications({
+        pagination: { page: args.pagination.page, perPage: args.pagination.perPage },
+        sort: (args.sort ?? []).map((item) => ({
+          field: item.field,
+          order: item.order as SortOrder,
+        })),
+        filters: (args.filter ?? []).map((condition) => ({
+          field: condition.field,
+          operator: condition.operator as FilterOperator,
+          ...(condition.value != null && { value: condition.value }),
+        })),
+      }),
+  }),
+}));
 
 // --- Capacités métier (anglais) ---
 

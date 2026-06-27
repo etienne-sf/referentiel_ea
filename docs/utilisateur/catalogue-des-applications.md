@@ -4,15 +4,14 @@ Le catalogue recense les **applications** du SI. Une application y est une _appl
 
 ## La liste des applications
 
-À l'ouverture, l'outil affiche la **liste des applications**, avec les colonnes :
+À l'ouverture, l'outil affiche la **liste des applications**, dans une grille de données (socle technique, `docs/adr/0013`). On peut :
 
-- **Nom**
-- **Statut** (cycle de vie)
-- **Responsable métier**
-- **Criticité**
-- **Utilisateurs** (fourchette)
+- **trier** : cliquer sur l'en-tête d'une colonne (clic répété pour inverser l'ordre) ;
+- **filtrer** : via le menu de chaque colonne (au survol de l'en-tête) ;
+- **afficher / masquer des colonnes** et **paginer** (réglages en bas) ;
+- **éditer en ligne** : **double-cliquer** sur une cellule pour modifier sa valeur directement dans la liste.
 
-La liste est **paginée** (choisir le nombre de lignes par page en bas). **Cliquer sur une ligne ouvre la fiche en édition.**
+Le **tri, les filtres et la pagination sont exécutés côté base de données** (conçu pour de **gros volumes**). Le bouton **« Éditer »** d'une ligne ouvre la **fiche complète** (formulaire).
 
 ## Créer une application
 
@@ -40,7 +39,10 @@ Les champs **Statut**, **Criticité** et **Nombre d'utilisateurs** sont des **li
 
 ## Modifier une application
 
-Cliquer sur la ligne de l'application dans la liste : la **fiche s'ouvre en édition**, avec le **même formulaire** que la création. Le titre de la page reprend le **nom** de l'application (« Application {nom} »). Modifier puis **Enregistrer**.
+Deux possibilités :
+
+- **En ligne** : **double-cliquer** sur une cellule de la liste, saisir la nouvelle valeur, valider (`Entrée`). Les **mêmes règles** que le formulaire s'appliquent (la **validation serveur** fait foi ; en cas d'erreur, la cellule revient à sa valeur).
+- **Par la fiche** : cliquer sur **« Éditer »** sur la ligne ; la fiche s'ouvre avec le **même formulaire** que la création (titre « Application {nom} »). Modifier puis **Enregistrer**.
 
 ## Décommissionner une application
 

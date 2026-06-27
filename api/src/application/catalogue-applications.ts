@@ -9,6 +9,7 @@ import {
 } from '../domain/application.js';
 import { ErreurValidation } from '../domain/errors.js';
 import type { ApplicationRepository } from '../domain/ports/application-repository.js';
+import type { ListQuery, Page } from '../domain/ports/list-query.js';
 
 export interface DonneesApplication {
   readonly nom: string;
@@ -32,6 +33,7 @@ export interface CatalogueApplications {
   modifierApplication(id: string, donnees: DonneesApplication): Promise<Application>;
   applicationParId(id: string): Promise<Application | undefined>;
   listerApplications(): Promise<readonly Application[]>;
+  listerPageApplications(query: ListQuery): Promise<Page<Application>>;
 }
 
 function valider(donnees: DonneesApplication): void {
@@ -106,6 +108,10 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
 
     async listerApplications() {
       return deps.repository.tous();
+    },
+
+    async listerPageApplications(query) {
+      return deps.repository.page(query);
     },
   };
 }

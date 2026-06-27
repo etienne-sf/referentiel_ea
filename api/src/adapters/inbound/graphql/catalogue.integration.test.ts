@@ -86,4 +86,31 @@ describe('API GraphQL du catalogue (intégration PostgreSQL)', () => {
     expect(maj.errors).toBeUndefined();
     expect(maj.data.modifierApplication).toEqual({ id, nom: 'Après', statut: 'En service' });
   });
+
+  it('pagine, trie et filtre via applicationsPage (côté base)', async () => {
+    for (const nom of ['ZZ-alpha', 'ZZ-beta', 'ZZ-gamma']) {
+      await executer(
+        `mutation ($input: ApplicationInput!) { creerApplication(input: $input) { id } }`,
+        { input: { nom, responsableMetier: 'X', statut: 'En service' } },
+      );
+    }
+
+    const page = await executer(
+      `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+         applicationsPage(pagination: $p, sort: $s, filter: $f) { items { nom } total }
+       }`,
+      {
+        p: { page: 1, perPage: 2 },
+        s: [{ field: 'nom', order: 'DESC' }],
+        f: [{ field: 'nom', operator: 'STARTS_WITH', value: 'ZZ-' }],
+      },
+    );
+
+    expect(page.errors).toBeUndefined();
+    expect(page.data.applicationsPage.total).toBe(3);
+    expect(page.data.applicationsPage.items.map((a: { nom: string }) => a.nom)).toEqual([
+      'ZZ-gamma',
+      'ZZ-beta',
+    ]);
+  });
 });
