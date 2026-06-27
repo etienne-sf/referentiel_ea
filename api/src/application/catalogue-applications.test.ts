@@ -150,3 +150,54 @@ describe('Catalogue des applications', () => {
     await expect(promesse).rejects.toBeInstanceOf(ErreurValidation);
   });
 });
+
+describe('Page des applications (tri / filtre / pagination)', () => {
+  async function catalogueAvec(noms: string[]) {
+    const catalogue = creerCatalogueDeTest();
+    for (const nom of noms) {
+      await catalogue.creerApplication({ ...obligatoiresValides, nom });
+    }
+    return catalogue;
+  }
+
+  it('pagine et renvoie le total', async () => {
+    const catalogue = await catalogueAvec(['A', 'B', 'C', 'D', 'E']);
+    const page = await catalogue.listerPageApplications({
+      pagination: { page: 2, perPage: 2 },
+      sort: [{ field: 'nom', order: 'ASC' }],
+      filters: [],
+    });
+    expect(page.total).toBe(5);
+    expect(page.items.map((a) => a.nom)).toEqual(['C', 'D']);
+  });
+
+  it('trie par colonne, ordre décroissant', async () => {
+    const catalogue = await catalogueAvec(['Beta', 'Alpha', 'Gamma']);
+    const page = await catalogue.listerPageApplications({
+      pagination: { page: 1, perPage: 10 },
+      sort: [{ field: 'nom', order: 'DESC' }],
+      filters: [],
+    });
+    expect(page.items.map((a) => a.nom)).toEqual(['Gamma', 'Beta', 'Alpha']);
+  });
+
+  it('filtre « contient » (insensible à la casse)', async () => {
+    const catalogue = await catalogueAvec(['CRM commercial', 'Outil de paie', 'Portail RH']);
+    const page = await catalogue.listerPageApplications({
+      pagination: { page: 1, perPage: 10 },
+      sort: [],
+      filters: [{ field: 'nom', operator: 'CONTAINS', value: 'rm' }],
+    });
+    expect(page.items.map((a) => a.nom)).toEqual(['CRM commercial']);
+  });
+
+  it('filtre « commence par »', async () => {
+    const catalogue = await catalogueAvec(['Portail RH', 'Portfolio', 'CRM']);
+    const page = await catalogue.listerPageApplications({
+      pagination: { page: 1, perPage: 10 },
+      sort: [{ field: 'nom', order: 'ASC' }],
+      filters: [{ field: 'nom', operator: 'STARTS_WITH', value: 'Port' }],
+    });
+    expect(page.items.map((a) => a.nom)).toEqual(['Portail RH', 'Portfolio']);
+  });
+});

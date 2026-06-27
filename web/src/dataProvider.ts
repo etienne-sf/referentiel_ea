@@ -74,10 +74,20 @@ const forbidden = (message: string) => (): Promise<never> => Promise.reject(new 
 export const dataProvider = {
   async getList(resource: string, params: ListParams) {
     if (resource === 'applications') {
-      const data = await gql<{ applications: Record<string, unknown>[] }>(
-        `{ applications { ${APPLICATION_FIELDS} } }`,
+      const p = params as unknown as {
+        pagination: { page: number; perPage: number };
+        sort?: { field: string; order: 'ASC' | 'DESC' }[];
+        filter?: { field: string; operator: string; value?: string }[];
+      };
+      const data = await gql<{
+        applicationsPage: { items: Record<string, unknown>[]; total: number };
+      }>(
+        `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+           applicationsPage(pagination: $p, sort: $s, filter: $f) { items { ${APPLICATION_FIELDS} } total }
+         }`,
+        { p: p.pagination, s: p.sort ?? [], f: p.filter ?? [] },
       );
-      return paginate(data.applications, params);
+      return { data: data.applicationsPage.items, total: data.applicationsPage.total };
     }
     if (resource === 'capabilities') {
       const data = await gql<{ capabilities: Record<string, unknown>[] }>(

@@ -1,18 +1,18 @@
 import {
   AutocompleteInput,
   Create,
-  Datagrid,
+  CreateButton,
   Edit,
-  List,
-  SaveButton,
   SimpleForm,
-  TextField,
+  SaveButton,
   TextInput,
+  Title,
   Toolbar,
   required,
   useRecordContext,
 } from 'react-admin';
 import { CRITICITES, NOMBRES_UTILISATEURS, STATUTS, choix } from './choices';
+import { DataList, type Column } from './DataList';
 
 // Titre au singulier « Application {nom} » (anomalie #1).
 const TitreApplication = () => {
@@ -28,9 +28,7 @@ const BarreFormulaire = () => (
   </Toolbar>
 );
 
-// Formulaire partagé création/modification (anomalie #4). Les listes fermées
-// utilisent AutocompleteInput + autoSelect : la valeur surlignée est validée
-// au blur (Tab) — corrige le bug clavier du SelectInput.
+// Formulaire partagé création/modification (anomalie #4).
 const ApplicationForm = () => (
   <SimpleForm toolbar={<BarreFormulaire />}>
     <TextInput source="nom" validate={required()} />
@@ -61,16 +59,39 @@ const ApplicationForm = () => (
   </SimpleForm>
 );
 
+// Colonnes de la liste (socle technique) : tri/filtre/pagination côté base,
+// cellules éditables en ligne (validation serveur via update).
+const APPLICATION_COLUMNS: Column[] = [
+  { field: 'nom', headerName: 'Nom', editable: true, flex: 1 },
+  { field: 'statut', headerName: 'Statut', editable: true, type: 'singleSelect', options: STATUTS },
+  { field: 'responsableMetier', headerName: 'Responsable métier', editable: true, flex: 1 },
+  {
+    field: 'criticiteMetier',
+    headerName: 'Criticité',
+    editable: true,
+    type: 'singleSelect',
+    options: CRITICITES,
+  },
+  { field: 'techno', headerName: 'Techno', editable: true, flex: 1 },
+  {
+    field: 'nombreUtilisateurs',
+    headerName: 'Utilisateurs',
+    editable: true,
+    type: 'singleSelect',
+    options: NOMBRES_UTILISATEURS,
+  },
+  { field: 'urlProd', headerName: 'URL de prod', editable: true, flex: 1 },
+  { field: 'chefDeProjet', headerName: 'Chef de projet', editable: true, flex: 1 },
+];
+
 export const ApplicationList = () => (
-  <List>
-    <Datagrid rowClick="edit">
-      <TextField source="nom" />
-      <TextField source="statut" />
-      <TextField source="responsableMetier" label="Responsable métier" />
-      <TextField source="criticiteMetier" label="Criticité" />
-      <TextField source="nombreUtilisateurs" label="Utilisateurs" />
-    </Datagrid>
-  </List>
+  <>
+    <Title title="Applications" />
+    <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '8px 0' }}>
+      <CreateButton />
+    </div>
+    <DataList resource="applications" columns={APPLICATION_COLUMNS} />
+  </>
 );
 
 export const ApplicationCreate = () => (
