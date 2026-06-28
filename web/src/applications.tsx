@@ -4,15 +4,14 @@ import {
   CreateButton,
   Edit,
   SimpleForm,
-  SaveButton,
   TextInput,
   Title,
-  Toolbar,
   required,
   useRecordContext,
 } from 'react-admin';
 import { CRITICITES, NOMBRES_UTILISATEURS, STATUTS, choix } from './choices';
 import { DataList, type Column } from './DataList';
+import { FormToolbar } from './FormToolbar';
 
 // Titre au singulier « Application {nom} » (anomalie #1).
 const TitreApplication = () => {
@@ -20,17 +19,9 @@ const TitreApplication = () => {
   return <span>Application {record?.nom ?? ''}</span>;
 };
 
-// Barre d'outils sans bouton « Supprimer » : la suppression physique est
-// interdite (ADR 0010) ; on décommissionne via le statut.
-const BarreFormulaire = () => (
-  <Toolbar>
-    <SaveButton />
-  </Toolbar>
-);
-
 // Formulaire partagé création/modification (anomalie #4).
 const ApplicationForm = () => (
-  <SimpleForm toolbar={<BarreFormulaire />}>
+  <SimpleForm toolbar={<FormToolbar />}>
     <TextInput source="nom" validate={required()} />
     <TextInput source="descriptionCourte" label="Description courte" multiline />
     <AutocompleteInput
@@ -96,13 +87,13 @@ export const ApplicationList = () => (
 );
 
 export const ApplicationCreate = () => (
-  <Create title="Nouvelle application" redirect="list">
+  <Create title="Nouvelle application" redirect="list" mutationMode="pessimistic">
     <ApplicationForm />
   </Create>
 );
 
 export const ApplicationEdit = () => (
-  <Edit title={<TitreApplication />} redirect="list">
+  <Edit title={<TitreApplication />} redirect="list" mutationMode="pessimistic">
     <ApplicationForm />
   </Edit>
 );

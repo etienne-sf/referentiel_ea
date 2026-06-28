@@ -10,7 +10,7 @@ Toute table porte un **jeu de colonnes standard**, aux **noms ServiceNow**. S'ap
 - **`sys_created_by`** — utilisateur créateur _(renseigné une fois l'authentification en place)_.
 - **`sys_updated_on`** — date de dernière mise à jour.
 - **`sys_updated_by`** — utilisateur de dernière mise à jour _(idem)_.
-- **`sys_mod_count`** — compteur de modifications (entier, `0` à la création, **incrémenté à chaque mise à jour**).
+- **`sys_mod_count`** — **numéro de version** de la donnée : entier, `0` à la création, **incrémenté à chaque modification, quel que soit le canal** (formulaire, édition en ligne, API) — cf. ADR 0014.
 
 ## Génération du numéro (`number`)
 

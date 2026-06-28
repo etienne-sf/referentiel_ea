@@ -21,6 +21,7 @@ model Application {
   nombreUtilisateurs String?
   urlProd            String?
   chefDeProjet       String?
+  sys_mod_count      Int     @default(0)
 
   capabilityLinks ApplicationCapability[]
 

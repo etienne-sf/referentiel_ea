@@ -73,10 +73,16 @@ function valider(donnees: DonneesApplication): void {
   }
 }
 
-function construire(id: string, numero: string, donnees: DonneesApplication): Application {
+function construire(
+  id: string,
+  numero: string,
+  sysModCount: number,
+  donnees: DonneesApplication,
+): Application {
   return {
     id,
     number: numero,
+    sysModCount,
     nom: donnees.nom,
     statut: donnees.statut,
     responsableMetier: donnees.responsableMetier,
@@ -99,7 +105,7 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
       valider(donnees);
       const sequence = await deps.counter.next(APPLICATION_PREFIX);
       const numero = `${APPLICATION_PREFIX}${String(sequence).padStart(SEQUENCE_WIDTH, '0')}`;
-      const application = construire(deps.genererId(), numero, donnees);
+      const application = construire(deps.genererId(), numero, 0, donnees);
       await deps.repository.enregistrer(application);
       return application;
     },
@@ -110,7 +116,8 @@ export function creerCatalogueApplications(deps: DependancesCatalogue): Catalogu
       if (existante === undefined) {
         throw new ErreurValidation([`L'application « ${id} » n'existe pas.`]);
       }
-      const application = construire(id, existante.number, donnees);
+      // Toute modification incrémente le numéro de version (ADR 0011).
+      const application = construire(id, existante.number, existante.sysModCount + 1, donnees);
       await deps.repository.mettreAJour(application);
       return application;
     },

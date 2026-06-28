@@ -17,7 +17,9 @@ Le **tri, les filtres et la pagination sont exécutés côté base de données**
 
 1. Cliquer sur le bouton de **création** (« Create »).
 2. Renseigner le formulaire (voir les champs ci-dessous).
-3. Cliquer sur **Enregistrer** (« Save »).
+3. Cliquer sur **Enregistrer**.
+
+> **Standard de tous les formulaires** : deux boutons, **Enregistrer** et **Fermer**. Si vous cliquez **Fermer** avec des modifications non enregistrées, une fenêtre demande s'il faut **Enregistrer**, **Abandonner les modifications**, ou **Annuler**. Chaque enregistrement incrémente le **numéro de version** de la donnée.
 
 ### Champs d'une application
 

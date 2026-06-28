@@ -4,7 +4,8 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 
 - conventions de tables ServiceNow (`docs/adr/0011`) ; **pas de suppression physique** (`docs/adr/0010`) ;
 - **validation faisant autorité côté serveur** (`docs/adr/0006`) ; code anglais / IHM française (i18n à venir) ;
-- **composant de liste maison encapsulant MUI X DataGrid**, remplaçable de façon transparente (`docs/adr/0013`).
+- **composant de liste maison encapsulant MUI X DataGrid**, remplaçable de façon transparente (`docs/adr/0013`) ;
+- **standard des formulaires** (Enregistrer / Fermer + pop-in) et **versioning** des données via `sys_mod_count` (`docs/adr/0014`).
 
 > Statut : **spécification** (à implémenter par tranches). Les **décisions à confirmer** sont signalées `🟠`.
 
@@ -39,6 +40,18 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 ### 1.5 Application
 
 - Ces comportements sont **génériques** : toute liste (applications, capacités, futures entités) en bénéficie via le **composant de liste maison** encapsulant MUI X (ADR 0013).
+
+---
+
+## 1bis. Formulaires (standard) — ADR 0014
+
+Comportement **imposé à tous les formulaires** :
+
+- boutons **« Enregistrer »** + **« Fermer »** (pas de « Supprimer », ADR 0010) ;
+- **« Fermer »** avec des **modifications non enregistrées** → **pop-in** : **Enregistrer** / **Abandonner les modifications** / **Annuler** ;
+- réalisé par un **composant partagé** (`FormToolbar`) ; l'état « modifié » vient de react-hook-form.
+
+**Versioning** : toute modification **incrémente `sys_mod_count`** (numéro de version, ADR 0011), **quel que soit le canal** (formulaire, édition en ligne, API) — l'écriture passant toujours par le serveur (ADR 0006).
 
 ---
 

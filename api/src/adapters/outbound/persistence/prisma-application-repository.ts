@@ -79,6 +79,7 @@ interface LigneApplication {
   nombreUtilisateurs: string | null;
   urlProd: string | null;
   chefDeProjet: string | null;
+  sys_mod_count: number;
 }
 
 function versDomaine(ligne: LigneApplication): Application {
@@ -98,6 +99,7 @@ function versDomaine(ligne: LigneApplication): Application {
     }),
     ...(ligne.urlProd !== null && { urlProd: ligne.urlProd }),
     ...(ligne.chefDeProjet !== null && { chefDeProjet: ligne.chefDeProjet }),
+    sysModCount: ligne.sys_mod_count,
   };
 }
 
@@ -113,6 +115,7 @@ function versColonnes(application: Application) {
     nombreUtilisateurs: application.nombreUtilisateurs ?? null,
     urlProd: application.urlProd ?? null,
     chefDeProjet: application.chefDeProjet ?? null,
+    sys_mod_count: application.sysModCount,
   };
 }
 

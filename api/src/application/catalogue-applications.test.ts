@@ -37,6 +37,7 @@ describe('Catalogue des applications', () => {
     expect(relue).toEqual({
       id: 'app-1',
       number: 'APP000001',
+      sysModCount: 0,
       nom: 'CRM commercial',
       responsableMetier: 'Jean Dupont',
       statut: 'En service',
@@ -88,6 +89,7 @@ describe('Catalogue des applications', () => {
     expect(relue).toEqual({
       id: creee.id,
       number: creee.number,
+      sysModCount: creee.sysModCount,
       ...obligatoiresValides,
       ...optionnels,
     });
@@ -156,6 +158,18 @@ describe('Catalogue des applications', () => {
     const promesse = catalogue.modifierApplication(creee.id, { ...obligatoiresValides, nom: '' });
 
     await expect(promesse).rejects.toBeInstanceOf(ErreurValidation);
+  });
+
+  it('chaque modification incrémente le numéro de version (sysModCount)', async () => {
+    const catalogue = creerCatalogueDeTest();
+    const creee = await catalogue.creerApplication({ ...obligatoiresValides });
+    expect(creee.sysModCount).toBe(0);
+
+    const v1 = await catalogue.modifierApplication(creee.id, { ...obligatoiresValides, nom: 'V1' });
+    expect(v1.sysModCount).toBe(1);
+
+    const v2 = await catalogue.modifierApplication(creee.id, { ...obligatoiresValides, nom: 'V2' });
+    expect(v2.sysModCount).toBe(2);
   });
 });
 

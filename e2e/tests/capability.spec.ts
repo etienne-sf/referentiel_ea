@@ -15,7 +15,7 @@ test("crée une capacité via l'IHM", async ({ page }) => {
   await openMenu(page, 'Capacités');
   await page.getByRole('link', { name: /create/i }).click();
   await page.getByRole('textbox', { name: 'Nom' }).fill('Pilotage de la stratégie');
-  await page.getByRole('button', { name: /^save/i }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Pilotage de la stratégie')).toBeVisible();
 });
 
