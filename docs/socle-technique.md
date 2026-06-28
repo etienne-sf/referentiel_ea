@@ -5,7 +5,8 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 - conventions de tables ServiceNow (`docs/adr/0011`) ; **pas de suppression physique** (`docs/adr/0010`) ;
 - **validation faisant autorité côté serveur** (`docs/adr/0006`) ; code anglais / IHM française (i18n à venir) ;
 - **composant de liste maison encapsulant MUI X DataGrid**, remplaçable de façon transparente (`docs/adr/0013`) ;
-- **standard des formulaires** (Enregistrer / Fermer + pop-in) et **versioning** des données via `sys_mod_count` (`docs/adr/0014`).
+- **standard des formulaires** (Enregistrer / Fermer + pop-in) et **versioning** des données via `sys_mod_count` (`docs/adr/0014`) ;
+- **catalogue des types de champs** (chaîne, texte, html, entier, décimal, date, heure, date/heure, liste de valeur, url, référence) (`docs/adr/0015`).
 
 > Statut : **spécification** (à implémenter par tranches). Les **décisions à confirmer** sont signalées `🟠`.
 
@@ -52,6 +53,12 @@ Comportement **imposé à tous les formulaires** :
 - réalisé par un **composant partagé** (`FormToolbar`) ; l'état « modifié » vient de react-hook-form.
 
 **Versioning** : toute modification **incrémente `sys_mod_count`** (numéro de version, ADR 0011), **quel que soit le canal** (formulaire, édition en ligne, API) — l'écriture passant toujours par le serveur (ADR 0006).
+
+---
+
+## 1ter. Types de champs (standard) — ADR 0015
+
+Tout champ de formulaire est d'un **type prédéfini** (chaîne, texte, html, entier, nombre décimal, date, heure, date/heure, **liste de valeur**, url, **référence**). Le type fixe le **rendu**, la **validation serveur** et les **paramètres** (longueur max, nom de LOV, table cible…). Détail et règles : **ADR 0015**. Dépendances : assainissement HTML (serveur), registre des tables référençables, LOV (tranche 4).
 
 ---
 
