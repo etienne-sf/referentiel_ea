@@ -88,6 +88,7 @@ const ApplicationType = builder.objectRef<Application>('Application').implement(
     nombreUtilisateurs: t.exposeString('nombreUtilisateurs', { nullable: true }),
     urlProd: t.exposeString('urlProd', { nullable: true }),
     chefDeProjet: t.exposeString('chefDeProjet', { nullable: true }),
+    sysModCount: t.exposeInt('sysModCount'),
   }),
 });
 

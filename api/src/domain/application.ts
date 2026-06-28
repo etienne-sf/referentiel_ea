@@ -24,4 +24,5 @@ export interface Application {
   readonly nombreUtilisateurs?: NombreUtilisateurs;
   readonly urlProd?: string;
   readonly chefDeProjet?: string;
+  readonly sysModCount: number;
 }

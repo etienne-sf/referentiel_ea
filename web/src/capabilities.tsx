@@ -6,21 +6,13 @@ import {
   List,
   ReferenceField,
   ReferenceInput,
-  SaveButton,
   SimpleForm,
   TextField,
   TextInput,
-  Toolbar,
   required,
   useRecordContext,
 } from 'react-admin';
-
-// Barre Save-only : pas de suppression (ADR 0010 / 0011).
-const FormToolbar = () => (
-  <Toolbar>
-    <SaveButton />
-  </Toolbar>
-);
+import { FormToolbar } from './FormToolbar';
 
 const CapabilityTitle = () => {
   const record = useRecordContext<{ name?: string }>();
@@ -61,13 +53,13 @@ export const CapabilityList = () => (
 );
 
 export const CapabilityCreate = () => (
-  <Create title="Nouvelle capacité" redirect="list">
+  <Create title="Nouvelle capacité" redirect="list" mutationMode="pessimistic">
     <CapabilityForm />
   </Create>
 );
 
 export const CapabilityEdit = () => (
-  <Edit title={<CapabilityTitle />} redirect="list">
+  <Edit title={<CapabilityTitle />} redirect="list" mutationMode="pessimistic">
     <CapabilityForm />
   </Edit>
 );
