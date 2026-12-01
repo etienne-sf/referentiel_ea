@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+# Runner épinglé (pas `ubuntu-latest`) : la bascule silencieuse de `latest` vers
+# Ubuntu 26.04 a cassé `playwright install` (OS non supporté). On monte de
+# version d'OS volontairement, dans une PR dédiée.
+
 env:
   # Placeholder : prisma.config.ts résout env('DATABASE_URL') au chargement,
   # même pour `generate` (qui ne se connecte pas).
@@ -16,7 +20,7 @@ env:
 
 jobs:
   qualite:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -32,7 +36,7 @@ jobs:
       - run: pnpm --filter @referentiel-ea/web build
 
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -46,7 +50,7 @@ jobs:
       - run: pnpm --filter @referentiel-ea/api test
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,7 +64,7 @@ jobs:
       - run: pnpm --filter @referentiel-ea/e2e test:e2e
 
   securite:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
