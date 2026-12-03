@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/node_modules/**',
       '**/.prisma/**',
+      '.recette/**',
       'api/prisma/migrations/**',
       '**/*.config.*',
     ],

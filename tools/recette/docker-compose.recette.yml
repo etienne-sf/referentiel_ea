@@ -1,0 +1,47 @@
+# Pile de recette d'une PR (ADR 0016). Piloté par tools/recette/recette.mjs :
+# nom de projet `ea-<pile>` (-p), variables fournies par le script :
+#   RECETTE_SRC       worktree git du code recetté (contexte de build)
+#   RECETTE_WEB_PORT  port du front sur l'hôte
+#   RECETTE_API_PORT  port de l'API sur l'hôte (cuit dans le front au build)
+# Ports liés à 127.0.0.1 : la recette n'est pas exposée sur le réseau.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: referentiel
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d referentiel']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ${RECETTE_SRC:?}
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/referentiel?schema=public
+      PORT: '4000'
+    ports:
+      - '127.0.0.1:${RECETTE_API_PORT:?}:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ${RECETTE_SRC:?}
+      dockerfile: web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${RECETTE_API_PORT:?}/graphql
+    ports:
+      - '127.0.0.1:${RECETTE_WEB_PORT:?}:80'
+    depends_on:
+      - api
+
+volumes:
+  db-data:

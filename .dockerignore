@@ -7,3 +7,6 @@ dist
 **/.env
 .env
 coverage
+# Recette (ADR 0016) : les Dockerfiles font `COPY . .` → ne jamais embarquer les snapshots
+.recette
+**/*.dump

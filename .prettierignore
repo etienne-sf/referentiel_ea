@@ -3,3 +3,4 @@
 **/.prisma
 pnpm-lock.yaml
 api/prisma/migrations
+.recette
