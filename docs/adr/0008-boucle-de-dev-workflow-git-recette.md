@@ -28,6 +28,8 @@ Le code est généré par une IA ; le porteur supervise sans relire l'implément
 
 ## Environnement de recette
 
+> **Remplacé par `docs/adr/0016`** (recette par PR sur une copie du corpus, chaîne de snapshots). Le texte ci-dessous est conservé pour l'historique de la décision.
+
 - = l'application dockerisée (**api + web + PostgreSQL**) via `docker compose`, déployée par l'IA sur le **Docker local du porteur** (Docker Desktop / WSL2 sous Windows 11), URL `localhost` stable.
 - Terme « recette » choisi pour éviter la collision avec « les tests » (suite automatisée).
 - **Données persistées** (volume conservé entre déploiements) : permet de **tester les scripts de migration sur données accumulées**. Seed **initial / additif**, jamais de reset.

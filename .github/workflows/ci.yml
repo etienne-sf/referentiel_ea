@@ -29,6 +29,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Corpus de recette (ADR 0016) : jamais versionné, même via `git add -f`.
+      - name: Aucun snapshot de recette versionné
+        run: |
+          if git ls-files | grep -E '(^|/)\.recette/|\.dump$'; then
+            echo "::error::Des fichiers de recette (.recette/ ou *.dump) sont versionnés."
+            exit 1
+          fi
       - run: pnpm --filter @referentiel-ea/api exec prisma generate
       - run: pnpm format:check
       - run: pnpm lint

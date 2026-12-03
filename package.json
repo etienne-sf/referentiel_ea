@@ -14,7 +14,15 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "recette:init": "node tools/recette/recette.mjs init",
+    "recette:pr": "node tools/recette/recette.mjs pr",
+    "recette:close": "node tools/recette/recette.mjs close",
+    "recette:status": "node tools/recette/recette.mjs status",
+    "recette:list": "node tools/recette/recette.mjs list",
+    "recette:use": "node tools/recette/recette.mjs use",
+    "recette:keep": "node tools/recette/recette.mjs keep",
+    "recette:prune": "node tools/recette/recette.mjs prune"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -24,7 +24,7 @@ Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` 
 2. **TDD vertical** (skill `tdd`) : red → green → refactor, **un comportement à la fois**. Tests par l'interface publique, pas de mock interne.
 3. **Docs au fil de l'eau** : `CONTEXT.md`, ADR **et documentation utilisateur** (`docs/utilisateur/`) mis à jour dans la tranche.
 4. **Auto-revue** : `/code-review` + corrections.
-5. **Déploiement en recette** sur le Docker local du porteur → URL.
+5. **Déploiement en recette** : `pnpm recette:pr <n>` (ADR 0016) → pile dédiée à la PR, montée de version vérifiée, URL + rapport en commentaire de la PR.
 6. **PR** vers `main` ; la CI exécute typecheck, lint, les 2 niveaux de tests, Socket/OSV, gate dépendances.
 7. **Validation du porteur** : tests (specs) + diff dépendances + **test manuel en recette** → **merge**.
 
@@ -38,9 +38,19 @@ Ce document est le mode d'emploi ; les décisions de fond sont dans `docs/adr/` 
 
 Hook `PreToolUse` **bloquant** interceptant `pnpm add` : le package doit exister, avoir **≥ 15 jours** (cooldown), des téléchargements/dépôt/mainteneurs crédibles. Renforts : `--ignore-scripts`, lockfile, `minimumReleaseAge`, Socket.dev + OSV-Scanner en CI, Renovate avec cooldown.
 
-## Recette (ADR 0008)
+## Recette (ADR 0008, 0016)
 
-App dockerisée déployée par l'IA sur le Docker local du porteur. **Données persistées** pour tester les **migrations** sur données accumulées (migrations forward-only `prisma migrate deploy`, **backup du volume avant migration**). Pas d'environnement hébergé public tant que l'authentification n'est pas livrée.
+Chaque PR est recettée sur **sa propre pile Docker**, démarrée depuis une **copie** du corpus de recette — une **chaîne de snapshots** historisés dans `.recette/` (jamais versionné). Pas d'environnement hébergé public tant que l'authentification n'est pas livrée.
+
+| Commande                                                        | Rôle                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm recette:pr <n>`                                           | déploie / met à jour la recette de la PR : migrations vérifiées **avant** le seed (deploy, status, dérive de schéma, aucune perte de lignes, `api/prisma/verify/<migration>.sql`), URL, rapport publié sur la PR. Cumulatif par défaut ; `--reset` repart du snapshot de départ. |
+| `pnpm recette:close <n>`                                        | PR **mergée** → sa base devient le snapshot suivant (garde-fous : fast-forward, migrations identiques au commit de merge) ; sinon `--discard`. Détruit la pile.                                                                                                                  |
+| `pnpm recette:pr main`                                          | base à jour de `main` (aussi utilisable comme **démo**) ; `recette:close main --promote` si une promotion de PR a été refusée.                                                                                                                                                   |
+| `pnpm recette:status` / `recette:list`                          | piles en cours / chaîne de snapshots.                                                                                                                                                                                                                                            |
+| `pnpm recette:use <id>` / `recette:keep <id>` / `recette:prune` | retour arrière, jalon, purge (10 derniers + jalons ; manifestes conservés).                                                                                                                                                                                                      |
+
+Toute migration qui transforme des données **devrait** fournir `api/prisma/verify/<nom>.sql` : requêtes qui doivent renvoyer 0 ligne (le sens métier de la migration). Le corpus est **public** : aucune donnée réelle.
 
 ## Git
 

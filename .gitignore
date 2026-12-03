@@ -23,3 +23,7 @@ coverage/
 # Divers
 .DS_Store
 Thumbs.db
+
+# Recette par PR (ADR 0016) : snapshots du corpus, piles, worktrees — jamais versionnés
+.recette/
+*.dump
