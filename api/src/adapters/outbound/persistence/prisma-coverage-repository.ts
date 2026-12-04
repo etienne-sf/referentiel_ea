@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import type { PrismaClient } from '@prisma/client';
-import type { CoverageRepository } from '../../../domain/ports/coverage-repository.js';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import {
+  isGapFilterValue,
+  type CoverageRepository,
+  type CoverageRow,
+} from '../../../domain/ports/coverage-repository.js';
+import type { ListQuery, Page } from '../../../domain/ports/list-query.js';
+import { toDomain as capabilityToDomain } from './prisma-capability-repository.js';
+import { whereFrom } from './prisma-list-query.js';
+
+const TEXT_FIELDS = new Set(['number', 'name', 'description']);
 
 export class PrismaCoverageRepository implements CoverageRepository {
   constructor(
@@ -49,6 +58,44 @@ export class PrismaCoverageRepository implements CoverageRepository {
       counts.set(group.capability_id, group._count._all);
     }
     return counts;
+  }
+
+  async coveragePage(query: ListQuery): Promise<Page<CoverageRow>> {
+    const conditions: Prisma.CapabilityWhereInput[] = [
+      whereFrom(query.filters, TEXT_FIELDS) as Prisma.CapabilityWhereInput,
+      ...query.filters
+        .filter((f) => f.field === 'gap' && f.operator === 'EQUALS')
+        .map((f) =>
+          isGapFilterValue(f.value) ? { coverages: { none: {} } } : { coverages: { some: {} } },
+        ),
+    ];
+    const where: Prisma.CapabilityWhereInput = { AND: conditions };
+    const orderBy = query.sort.flatMap<Prisma.CapabilityOrderByWithRelationInput>((item) => {
+      const dir = item.order === 'DESC' ? 'desc' : 'asc';
+      if (item.field === 'applicationCount') return [{ coverages: { _count: dir } }];
+      // « gap » croissant : Non (couverte) avant Oui (écart) = nombre décroissant.
+      if (item.field === 'gap') return [{ coverages: { _count: dir === 'asc' ? 'desc' : 'asc' } }];
+      if (TEXT_FIELDS.has(item.field)) return [{ [item.field]: dir }];
+      return [];
+    });
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.capability.findMany({
+        where,
+        // Départage stable : numéro hiérarchique (révèle l'arbre).
+        orderBy: [...orderBy, { number: 'asc' }],
+        skip: (query.pagination.page - 1) * query.pagination.perPage,
+        take: query.pagination.perPage,
+        include: { _count: { select: { coverages: true } } },
+      }),
+      this.prisma.capability.count({ where }),
+    ]);
+    return {
+      items: rows.map((row) => ({
+        capability: capabilityToDomain(row),
+        applicationCount: row._count.coverages,
+      })),
+      total,
+    };
   }
 
   async applicationIdsForCapability(capabilityId: string): Promise<readonly string[]> {

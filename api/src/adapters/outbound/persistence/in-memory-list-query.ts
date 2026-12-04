@@ -46,5 +46,6 @@ function matches(raw: unknown, filter: FilterCondition): boolean {
 }
 
 function compare(a: unknown, b: unknown): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
   return text(a).localeCompare(text(b));
 }

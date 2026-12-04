@@ -256,6 +256,14 @@ const CoverageEntryType = builder.objectRef<CoverageEntry>('CoverageEntry').impl
   fields: (t) => ({
     capability: t.field({ type: CapabilityType, resolve: (entry) => entry.capability }),
     applicationCount: t.exposeInt('applicationCount'),
+    gap: t.boolean({ resolve: (entry) => entry.applicationCount === 0 }),
+  }),
+});
+
+const CoveragePageType = builder.objectRef<Page<CoverageEntry>>('CoveragePage').implement({
+  fields: (t) => ({
+    items: t.field({ type: [CoverageEntryType], resolve: (page) => [...page.items] }),
+    total: t.exposeInt('total'),
   }),
 });
 
@@ -300,6 +308,15 @@ builder.queryFields((t) => ({
       ctx.capabilityCatalog
         .capabilityById(String(args.sysId))
         .then((capability) => capability ?? null),
+  }),
+  coveragePage: t.field({
+    type: CoveragePageType,
+    args: {
+      pagination: t.arg({ type: PaginationInput, required: true }),
+      sort: t.arg({ type: [SortItemInput], required: false }),
+      filter: t.arg({ type: [FilterConditionInput], required: false }),
+    },
+    resolve: (_root, args, ctx) => ctx.coverage.coveragePage(toListQuery(args)),
   }),
   coverage: t.field({
     type: [CoverageEntryType],
