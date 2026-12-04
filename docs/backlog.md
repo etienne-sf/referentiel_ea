@@ -17,9 +17,10 @@ Chaque item indique **ce qu'il livre** du périmètre (références **A1…A9** 
 
 ## 🎯 Suivant
 
-| Item                                                                                             | Livre (périmètre)                | Valeur                                                        |
-| ------------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------- |
-| **Capacités métier** (carte des capacités) + lien application ↔ capacité, et **sujets associés** | A1 (capacités) ; A4 (couverture) | **couverture & écarts** du parc applicatif (objectif annoncé) |
+| Item                                                                                                                                                                                                                                                                                                                                                            | Livre (périmètre)                | Valeur                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Capacités métier** (carte des capacités) + lien application ↔ capacité, et **sujets associés**                                                                                                                                                                                                                                                                | A1 (capacités) ; A4 (couverture) | **couverture & écarts** du parc applicatif (objectif annoncé)                                                        |
+| **SBOM & veille de sécurité continue** : SBOM (CycloneDX) produit à chaque build et **attaché à chaque version livrée** ; analyse **planifiée** (quotidienne) des SBOM de `main` **et des versions déjà livrées** (potentiellement en production) contre les bases d’advisories ; alerte + procédure de correctif (exception de sécurité au cooldown, ADR 0004) | transverse (sécurité) ; B6/A9    | une vulnérabilité publiée après livraison est détectée sur les versions en service, pas seulement sur la PR suivante |
 
 ## ⏳ Plus tard
 
