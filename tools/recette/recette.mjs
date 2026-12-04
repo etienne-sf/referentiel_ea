@@ -382,7 +382,8 @@ function verifyQueries(worktree, migration) {
     .split(/;\s*(?:\r?\n|$)/)
     .map((chunk) => {
       const lines = chunk.split(/\r?\n/);
-      const label = lines.findLast((l) => l.trim().startsWith('--'))?.replace(/^\s*--\s*/, '') ?? '';
+      const label =
+        lines.findLast((l) => l.trim().startsWith('--'))?.replace(/^\s*--\s*/, '') ?? '';
       const sql = lines
         .filter((l) => !l.trim().startsWith('--'))
         .join('\n')
