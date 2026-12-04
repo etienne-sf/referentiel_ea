@@ -2,20 +2,23 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   Box,
   Button,
-  Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   List,
-  ListItem,
+  ListItemButton,
   ListItemText,
   MenuItem,
+  Paper,
   Popover,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import {
-  ColumnsPanelTrigger,
   DataGrid,
   Toolbar,
   type GridColDef,
@@ -25,6 +28,7 @@ import {
   type GridRowModel,
   type GridSortModel,
 } from '@mui/x-data-grid';
+import { frFR } from '@mui/x-data-grid/locales';
 import { useDataProvider, useNotify, useRedirect } from 'react-admin';
 
 // Composant de liste UNIQUE du socle (ADR 0013) : toute liste de l'application
@@ -138,13 +142,10 @@ interface ListState {
   headerOf: (field: string) => string;
   criteria: Criterion[];
   setCriteria: (next: Criterion[]) => void;
-  order: string[];
-  hidden: string[];
-  customized: boolean;
-  move: (field: string, delta: number) => void;
-  toggle: (field: string) => void;
-  showAll: () => void;
-  reset: () => void;
+  /** Colonnes affichées, dans l'ordre d'affichage. */
+  shown: string[];
+  /** Applique un nouveau choix de colonnes affichées (ordre compris). */
+  applyShown: (shown: string[]) => void;
 }
 const ListContext = createContext<ListState | null>(null);
 
@@ -223,26 +224,12 @@ export const DataList = ({ resource, columns }: DataListProps) => {
       setCriteriaState(next);
       setPaginationModel((p) => ({ ...p, page: 0 }));
     },
-    order,
-    hidden: prefs.hidden,
-    customized: prefs.order !== null || prefs.hidden.length > 0,
-    move: (field, delta) => {
-      const next = [...order];
-      const index = next.indexOf(field);
-      const target = index + delta;
-      if (index < 0 || target < 0 || target >= next.length) return;
-      [next[index], next[target]] = [next[target] as string, next[index] as string];
-      setPrefs({ ...prefs, order: next });
+    shown: order.filter((field) => !prefs.hidden.includes(field)),
+    applyShown: (shown) => {
+      const rest = order.filter((field) => !shown.includes(field));
+      const isDefault = rest.length === 0 && shown.every((field, i) => field === columns[i]?.field);
+      setPrefs(isDefault ? DEFAULT_PREFS : { order: [...shown, ...rest], hidden: rest });
     },
-    toggle: (field) =>
-      setPrefs({
-        ...prefs,
-        hidden: prefs.hidden.includes(field)
-          ? prefs.hidden.filter((f) => f !== field)
-          : [...prefs.hidden, field],
-      }),
-    showAll: () => setPrefs({ ...prefs, hidden: [] }),
-    reset: () => setPrefs(DEFAULT_PREFS),
   };
 
   const visibilityModel: GridColumnVisibilityModel = Object.fromEntries(
@@ -312,16 +299,12 @@ export const DataList = ({ resource, columns }: DataListProps) => {
           // le filtre MUI X Community étant limité à un seul critère (ADR 0013).
           disableColumnFilter
           showToolbar
-          slots={{ toolbar: ListToolbar, columnsManagement: ColumnsManagement }}
+          localeText={frFR.components.MuiDataGrid.defaultProps.localeText}
+          slots={{ toolbar: ListToolbar }}
+          // Le choix des colonnes passe par le seul bouton « Colonnes » de la barre
+          // d'outils : « Masquer » / « Gérer les colonnes » retirés du menu d'en-tête.
+          slotProps={{ columnMenu: { slots: { columnMenuColumnsItem: null } } }}
           columnVisibilityModel={visibilityModel}
-          onColumnVisibilityModelChange={(model) =>
-            setPrefs({
-              ...prefs,
-              hidden: Object.entries(model)
-                .filter(([, visible]) => visible === false)
-                .map(([field]) => field),
-            })
-          }
           pageSizeOptions={[10, 25, 50, 100]}
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
@@ -376,7 +359,7 @@ const ListToolbar = () => {
         columns={columns.filter((c) => c.filterable ?? true)}
         onAdd={(criterion) => setCriteria([...criteria, criterion])}
       />
-      <ColumnsPanelTrigger size="small">Colonnes</ColumnsPanelTrigger>
+      <ColumnsDialog />
     </Toolbar>
   );
 };
@@ -487,64 +470,178 @@ const CriterionEditor = ({
 };
 
 /**
- * Contenu du panneau « Colonnes » de la grille (bouton Colonnes, ou « Manage
- * columns » du menu d'en-tête) : affichage ET ordre des colonnes au même endroit.
+ * Déplace d'un cran les éléments sélectionnés (vers le haut si delta = -1),
+ * en bloc : un élément ne passe pas par-dessus un autre élément sélectionné.
+ */
+export function moveSelected(list: string[], selected: string[], delta: -1 | 1): string[] {
+  const next = [...list];
+  const indexes = next.map((_, i) => i).filter((i) => selected.includes(next[i] as string));
+  if (delta === 1) indexes.reverse();
+  for (const i of indexes) {
+    const j = i + delta;
+    if (j < 0 || j >= next.length || selected.includes(next[j] as string)) continue;
+    [next[i], next[j]] = [next[j] as string, next[i] as string];
+  }
+  return next;
+}
+
+/** Liste à sélection multiple (clic = sélectionner / désélectionner). */
+const FieldList = ({
+  label,
+  fields,
+  selected,
+  onToggle,
+  onDoubleClick,
+}: {
+  label: string;
+  fields: string[];
+  selected: string[];
+  onToggle: (field: string) => void;
+  onDoubleClick: (field: string) => void;
+}) => {
+  const { headerOf } = useListState();
+  return (
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+        {label}
+      </Typography>
+      <Paper variant="outlined" sx={{ height: 320, overflow: 'auto' }}>
+        <List dense aria-label={label} aria-multiselectable="true" role="listbox">
+          {fields.map((field) => (
+            <ListItemButton
+              key={field}
+              role="option"
+              aria-selected={selected.includes(field)}
+              selected={selected.includes(field)}
+              onClick={() => onToggle(field)}
+              onDoubleClick={() => onDoubleClick(field)}
+            >
+              <ListItemText primary={headerOf(field)} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Paper>
+    </Box>
+  );
+};
+
+/**
+ * Fenêtre « Colonnes » : champs disponibles à gauche, champs affichés (dans
+ * l'ordre) à droite. Flèches → / ← pour ajouter / retirer, ↑ / ↓ pour déplacer
+ * la sélection (plusieurs champs à la fois). Adaptée aux objets à nombreux champs.
  * Le glisser-déposer des en-têtes est une fonction MUI X Pro (non retenue, ADR 0013).
  */
-const ColumnsManagement = () => {
-  const { order, hidden, headerOf, move, toggle, showAll, reset, customized } = useListState();
+const ColumnsDialog = () => {
+  const { columns, shown, applyShown } = useListState();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<string[]>(shown);
+  const [pickedAvailable, setPickedAvailable] = useState<string[]>([]);
+  const [pickedShown, setPickedShown] = useState<string[]>([]);
+
+  // Disponibles : dans l'ordre par défaut de l'écran.
+  const available = columns.map((c) => c.field).filter((field) => !draft.includes(field));
+  const toggleIn = (list: string[], field: string) =>
+    list.includes(field) ? list.filter((f) => f !== field) : [...list, field];
+
+  const openDialog = () => {
+    setDraft(shown);
+    setPickedAvailable([]);
+    setPickedShown([]);
+    setOpen(true);
+  };
+  const add = (fields: string[]) => {
+    // ajout en fin de liste, dans l'ordre par défaut
+    setDraft([...draft, ...available.filter((f) => fields.includes(f))]);
+    setPickedAvailable([]);
+  };
+  const remove = (fields: string[]) => {
+    setDraft(draft.filter((f) => !fields.includes(f)));
+    setPickedShown([]);
+  };
+  const shownPicked = draft.filter((f) => pickedShown.includes(f));
+  const canUp = shownPicked.length > 0 && !shownPicked.every((f, i) => draft[i] === f);
+  const canDown =
+    shownPicked.length > 0 &&
+    !shownPicked.every((f, i) => draft[draft.length - shownPicked.length + i] === f);
+
   return (
-    <Box sx={{ width: 340, p: 1 }}>
-      <Typography variant="subtitle2" sx={{ px: 1, pt: 1 }}>
-        Colonnes affichées et ordre
-      </Typography>
-      <List dense>
-        {order.map((field, index) => {
-          const header = headerOf(field);
-          return (
-            <ListItem
-              key={field}
-              disableGutters
-              secondaryAction={
-                <>
-                  <IconButton
-                    size="small"
-                    aria-label={`Monter ${header}`}
-                    disabled={index === 0}
-                    onClick={() => move(field, -1)}
-                  >
-                    ↑
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    aria-label={`Descendre ${header}`}
-                    disabled={index === order.length - 1}
-                    onClick={() => move(field, 1)}
-                  >
-                    ↓
-                  </IconButton>
-                </>
-              }
-            >
-              <Checkbox
-                size="small"
-                checked={!hidden.includes(field)}
-                onChange={() => toggle(field)}
-                slotProps={{ input: { 'aria-label': `Afficher ${header}` } }}
-              />
-              <ListItemText primary={header} />
-            </ListItem>
-          );
-        })}
-      </List>
-      <Stack direction="row" spacing={1} sx={{ px: 1 }}>
-        <Button size="small" disabled={hidden.length === 0} onClick={showAll}>
-          Tout afficher
-        </Button>
-        <Button size="small" disabled={!customized} onClick={reset}>
-          Par défaut
-        </Button>
-      </Stack>
-    </Box>
+    <>
+      <Button size="small" onClick={openDialog}>
+        Colonnes
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Colonnes</DialogTitle>
+        <DialogContent>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <FieldList
+              label="Champs disponibles"
+              fields={available}
+              selected={pickedAvailable}
+              onToggle={(f) => setPickedAvailable(toggleIn(pickedAvailable, f))}
+              onDoubleClick={(f) => add([f])}
+            />
+            <Stack spacing={1}>
+              <IconButton
+                aria-label="Ajouter aux champs affichés"
+                title="Ajouter"
+                disabled={pickedAvailable.length === 0}
+                onClick={() => add(pickedAvailable)}
+              >
+                →
+              </IconButton>
+              <IconButton
+                aria-label="Retirer des champs affichés"
+                title="Retirer"
+                // au moins une colonne reste affichée
+                disabled={pickedShown.length === 0 || pickedShown.length >= draft.length}
+                onClick={() => remove(pickedShown)}
+              >
+                ←
+              </IconButton>
+            </Stack>
+            <FieldList
+              label="Champs affichés"
+              fields={draft}
+              selected={pickedShown}
+              onToggle={(f) => setPickedShown(toggleIn(pickedShown, f))}
+              onDoubleClick={(f) => draft.length > 1 && remove([f])}
+            />
+            <Stack spacing={1}>
+              <IconButton
+                aria-label="Monter la sélection"
+                title="Monter"
+                disabled={!canUp}
+                onClick={() => setDraft(moveSelected(draft, pickedShown, -1))}
+              >
+                ↑
+              </IconButton>
+              <IconButton
+                aria-label="Descendre la sélection"
+                title="Descendre"
+                disabled={!canDown}
+                onClick={() => setDraft(moveSelected(draft, pickedShown, 1))}
+              >
+                ↓
+              </IconButton>
+            </Stack>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDraft(columns.map((c) => c.field))} sx={{ mr: 'auto' }}>
+            Par défaut
+          </Button>
+          <Button onClick={() => setOpen(false)}>Annuler</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              applyShown(draft);
+              setOpen(false);
+            }}
+          >
+            Appliquer
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 };

@@ -36,7 +36,7 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 
 ### 1.3bis Colonnes : affichage et ordre
 
-- ✅ **Livré (tranche 1)** : **un seul panneau « Colonnes »** (bouton de la barre d'outils, ou « Manage columns » du menu d'en-tête) pour **cocher les colonnes affichées** et les **ordonner** (monter / descendre), « Tout afficher », « Par défaut » ; préférences **mémorisées par navigateur**. Le glisser-déposer des en-têtes est une fonction MUI X **Pro** (non retenue, ADR 0013).
+- ✅ **Livré (tranche 1)** : **une fenêtre « Colonnes »** (seul point d'entrée : le bouton de la barre d'outils) avec **champs disponibles** à gauche et **champs affichés** à droite ; flèches → / ← pour ajouter / retirer, ↑ / ↓ pour **déplacer un ou plusieurs champs sélectionnés** ; « Par défaut », « Annuler », « Appliquer » ; préférences **mémorisées par navigateur**. Le glisser-déposer des en-têtes est une fonction MUI X **Pro** (non retenue, ADR 0013).
 - Plus tard : **préférences de liste enregistrées** côté serveur, par utilisateur et par liste (backlog).
 
 ### 1.5bis Toutes les listes

@@ -9,7 +9,7 @@ Le catalogue recense les **applications** du SI. Une application y est une _appl
 - **trier** : cliquer sur l'en-tête d'une colonne (clic répété pour inverser l'ordre) ;
 - la **barre d'outils** de la liste (au-dessus des en-têtes) porte les **critères actifs** et les boutons **Filtrer** et **Colonnes** ;
 - **filtrer** : bouton **Filtrer** → choisir la colonne, l'opérateur (contient, est égal à, commence par, se termine par, est vide, n'est pas vide) et la valeur, puis **Ajouter le critère**. Les **critères actifs** s'affichent **au-dessus de la liste** ; ils se **cumulent** (une ligne doit les satisfaire tous) ; la croix d'un critère le **retire**, **Tout effacer** les retire tous ;
-- **choisir et ordonner les colonnes** : bouton **Colonnes** (ou « Manage columns » dans le menu d'un en-tête) → un seul panneau pour **cocher les colonnes affichées** et les **réordonner** (flèches ↑ / ↓) ; **Tout afficher**, **Par défaut** pour revenir à l'écran d'origine. Ces choix sont **conservés sur ce navigateur** ;
+- **choisir et ordonner les colonnes** : bouton **Colonnes** → une fenêtre avec les **champs disponibles** à gauche et les **champs affichés** à droite. Cliquer sur un ou plusieurs champs pour les sélectionner, puis **→** pour les ajouter, **←** pour les retirer (un double-clic fait de même) ; **↑ / ↓** déplacent les champs affichés sélectionnés, plusieurs à la fois. **Par défaut** revient à l'écran d'origine ; **Appliquer** valide, **Annuler** abandonne. Ces choix sont **conservés sur ce navigateur** ;
 - **paginer** (réglages en bas) ;
 - **éditer en ligne** : **double-cliquer** sur une cellule pour modifier sa valeur directement dans la liste.
 
