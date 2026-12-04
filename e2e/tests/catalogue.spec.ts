@@ -5,7 +5,7 @@ test('la liste affiche les applications seedées', async ({ page }) => {
   await expect(page.getByText('Outil de paie')).toBeVisible();
   await expect(page.getByText('Portail RH')).toBeVisible();
   // Pagination côté serveur : le total est affiché dans le pied de grille.
-  await expect(page.getByText(/of \d+/i)).toBeVisible();
+  await expect(page.getByText(/\d+–\d+ sur \d+/)).toBeVisible();
 });
 
 test('trier par colonne via l’en-tête (côté serveur)', async ({ page }) => {

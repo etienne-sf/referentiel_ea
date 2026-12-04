@@ -73,41 +73,78 @@ test('plusieurs critères se cumulent (ET)', async ({ page }) => {
   await expect(page.getByRole('row')).toHaveCount(2); // en-tête + 1 ligne
 });
 
-test('l’ordre des colonnes se change et est conservé au rechargement', async ({ page }) => {
+const affiches = (page: Page) => page.getByRole('listbox', { name: 'Champs affichés' });
+const disponibles = (page: Page) => page.getByRole('listbox', { name: 'Champs disponibles' });
+
+test('la fenêtre Colonnes déplace plusieurs champs à la fois, ordre conservé', async ({ page }) => {
   await page.goto('/');
-  const avant = await enTetes(page);
-  expect(avant.indexOf('Nom')).toBeLessThan(avant.indexOf('Statut'));
+  await expect(page.getByRole('columnheader', { name: 'Statut' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Colonnes' }).click();
-  await page.getByRole('button', { name: 'Monter Statut' }).click();
-  await page.keyboard.press('Escape');
+  await affiches(page).getByRole('option', { name: 'Statut', exact: true }).click();
+  await affiches(page).getByRole('option', { name: 'Responsable métier' }).click();
+  await page.getByRole('button', { name: 'Monter la sélection' }).click();
+  await expect(affiches(page).getByRole('option')).toHaveText([
+    'Numéro',
+    'Statut',
+    'Responsable métier',
+    'Nom',
+    'Criticité',
+    'Techno',
+    'Utilisateurs',
+    'URL de prod',
+    'Chef de projet',
+  ]);
+  await page.getByRole('button', { name: 'Appliquer' }).click();
 
   const apres = await enTetes(page);
   expect(apres.indexOf('Statut')).toBeLessThan(apres.indexOf('Nom'));
+  expect(apres.indexOf('Responsable métier')).toBeLessThan(apres.indexOf('Nom'));
 
   await page.reload();
   await expect(page.getByRole('columnheader', { name: 'Statut' })).toBeVisible();
   const recharge = await enTetes(page);
-  expect(recharge.indexOf('Statut')).toBeLessThan(recharge.indexOf('Nom'));
+  expect(recharge.indexOf('Responsable métier')).toBeLessThan(recharge.indexOf('Nom'));
 });
 
-test('le panneau Colonnes masque une colonne, et l’affichage est conservé', async ({ page }) => {
+test('la fenêtre Colonnes retire et ajoute des champs, affichage conservé', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('columnheader', { name: 'Techno' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Colonnes' }).click();
-  await page.getByRole('checkbox', { name: 'Afficher Techno' }).uncheck();
-  await page.keyboard.press('Escape');
+  await affiches(page).getByRole('option', { name: 'Techno' }).click();
+  await page.getByRole('button', { name: 'Retirer des champs affichés' }).click();
+  await expect(disponibles(page).getByRole('option', { name: 'Techno' })).toBeVisible();
+  await page.getByRole('button', { name: 'Appliquer' }).click();
   await expect(page.getByRole('columnheader', { name: 'Techno' })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole('columnheader', { name: 'Nom' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Techno' })).toHaveCount(0);
 
+  // Ré-ajout : le champ arrive en fin de liste.
+  await page.getByRole('button', { name: 'Colonnes' }).click();
+  await disponibles(page).getByRole('option', { name: 'Techno' }).click();
+  await page.getByRole('button', { name: 'Ajouter aux champs affichés' }).click();
+  await expect(affiches(page).getByRole('option').last()).toHaveText('Techno');
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Techno' })).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Colonnes' }).click();
   await page.getByRole('button', { name: 'Par défaut' }).click();
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Appliquer' }).click();
   await expect(page.getByRole('columnheader', { name: 'Techno' })).toBeVisible();
+});
+
+test('le menu d’en-tête est en français, sans gestion des colonnes', async ({ page }) => {
+  await page.goto('/');
+  const entete = page.getByRole('columnheader', { name: 'Nom' });
+  await entete.hover();
+  await entete.getByRole('button', { name: /menu/i }).click();
+  await expect(page.getByRole('menuitem', { name: 'Tri ascendant' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Tri descendant' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /masquer|hide/i })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /gérer|manage/i })).toHaveCount(0);
 });
 
 test('la couverture se filtre sur les écarts (côté base)', async ({ page }) => {
