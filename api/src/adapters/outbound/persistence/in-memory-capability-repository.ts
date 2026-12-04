@@ -1,5 +1,7 @@
 import type { Capability } from '../../../domain/capability.js';
 import type { CapabilityRepository } from '../../../domain/ports/capability-repository.js';
+import type { ListQuery, Page } from '../../../domain/ports/list-query.js';
+import { applyListQuery } from './in-memory-list-query.js';
 
 export class InMemoryCapabilityRepository implements CapabilityRepository {
   readonly #bySysId = new Map<string, Capability>();
@@ -14,6 +16,14 @@ export class InMemoryCapabilityRepository implements CapabilityRepository {
 
   async all(): Promise<readonly Capability[]> {
     return [...this.#bySysId.values()];
+  }
+
+  async page(query: ListQuery): Promise<Page<Capability>> {
+    return applyListQuery(
+      [...this.#bySysId.values()],
+      query,
+      (capability, field) => (capability as unknown as Record<string, unknown>)[field],
+    );
   }
 
   async existsSiblingWithName(

@@ -1,6 +1,7 @@
 import type { Capability } from '../domain/capability.js';
 import { ErreurValidation } from '../domain/errors.js';
 import type { CapabilityRepository } from '../domain/ports/capability-repository.js';
+import type { ListQuery, Page } from '../domain/ports/list-query.js';
 import type { SequenceCounter } from '../domain/ports/sequence-counter.js';
 
 const CAPABILITY_PREFIX = 'CAP';
@@ -33,6 +34,7 @@ export interface CapabilityCatalog {
   createCapability(input: CapabilityInput): Promise<Capability>;
   capabilityById(sysId: string): Promise<Capability | undefined>;
   listCapabilities(): Promise<readonly Capability[]>;
+  listCapabilitiesPage(query: ListQuery): Promise<Page<Capability>>;
   updateCapability(sysId: string, input: CapabilityInput): Promise<Capability>;
 }
 
@@ -112,6 +114,10 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDependencies): Ca
 
     async listCapabilities() {
       return repository.all();
+    },
+
+    async listCapabilitiesPage(query) {
+      return repository.page(query);
     },
 
     async updateCapability(sysId, input) {

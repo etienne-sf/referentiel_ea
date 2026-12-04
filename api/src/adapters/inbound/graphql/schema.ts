@@ -7,7 +7,12 @@ import {
   type StatutCycleDeVie,
 } from '../../../domain/application.js';
 import { ErreurValidation } from '../../../domain/errors.js';
-import type { FilterOperator, Page, SortOrder } from '../../../domain/ports/list-query.js';
+import type {
+  FilterOperator,
+  ListQuery,
+  Page,
+  SortOrder,
+} from '../../../domain/ports/list-query.js';
 import type {
   CatalogueApplications,
   DonneesApplication,
@@ -173,6 +178,26 @@ const FilterConditionInput = builder.inputType('FilterConditionInput', {
   }),
 });
 
+/** Arguments GraphQL d'une page → contrat de liste du domaine (ADR 0013). */
+function toListQuery(args: {
+  pagination: { page: number; perPage: number };
+  sort?: readonly { field: string; order: string }[] | null | undefined;
+  filter?:
+    | readonly { field: string; operator: string; value?: string | null | undefined }[]
+    | null
+    | undefined;
+}): ListQuery {
+  return {
+    pagination: { page: args.pagination.page, perPage: args.pagination.perPage },
+    sort: (args.sort ?? []).map((item) => ({ field: item.field, order: item.order as SortOrder })),
+    filters: (args.filter ?? []).map((condition) => ({
+      field: condition.field,
+      operator: condition.operator as FilterOperator,
+      ...(condition.value != null && { value: condition.value }),
+    })),
+  };
+}
+
 const ApplicationPageType = builder.objectRef<Page<Application>>('ApplicationPage').implement({
   fields: (t) => ({
     items: t.field({ type: [ApplicationType], resolve: (page) => [...page.items] }),
@@ -188,19 +213,7 @@ builder.queryFields((t) => ({
       sort: t.arg({ type: [SortItemInput], required: false }),
       filter: t.arg({ type: [FilterConditionInput], required: false }),
     },
-    resolve: (_root, args, ctx) =>
-      ctx.catalogue.listerPageApplications({
-        pagination: { page: args.pagination.page, perPage: args.pagination.perPage },
-        sort: (args.sort ?? []).map((item) => ({
-          field: item.field,
-          order: item.order as SortOrder,
-        })),
-        filters: (args.filter ?? []).map((condition) => ({
-          field: condition.field,
-          operator: condition.operator as FilterOperator,
-          ...(condition.value != null && { value: condition.value }),
-        })),
-      }),
+    resolve: (_root, args, ctx) => ctx.catalogue.listerPageApplications(toListQuery(args)),
   }),
 }));
 
@@ -213,6 +226,13 @@ const CapabilityType = builder.objectRef<Capability>('Capability').implement({
     name: t.exposeString('name'),
     description: t.exposeString('description', { nullable: true }),
     parentId: t.exposeID('parentId', { nullable: true }),
+    parentName: t.string({
+      nullable: true,
+      resolve: async (capability, _args, ctx) =>
+        capability.parentId === undefined
+          ? null
+          : ((await ctx.capabilityCatalog.capabilityById(capability.parentId))?.name ?? null),
+    }),
     sysModCount: t.exposeInt('sysModCount'),
     sysCreatedOn: t.string({ resolve: (capability) => capability.sysCreatedOn.toISOString() }),
     sysUpdatedOn: t.string({ resolve: (capability) => capability.sysUpdatedOn.toISOString() }),
@@ -251,7 +271,23 @@ function toCapabilityInput(input: {
   };
 }
 
+const CapabilityPageType = builder.objectRef<Page<Capability>>('CapabilityPage').implement({
+  fields: (t) => ({
+    items: t.field({ type: [CapabilityType], resolve: (page) => [...page.items] }),
+    total: t.exposeInt('total'),
+  }),
+});
+
 builder.queryFields((t) => ({
+  capabilitiesPage: t.field({
+    type: CapabilityPageType,
+    args: {
+      pagination: t.arg({ type: PaginationInput, required: true }),
+      sort: t.arg({ type: [SortItemInput], required: false }),
+      filter: t.arg({ type: [FilterConditionInput], required: false }),
+    },
+    resolve: (_root, args, ctx) => ctx.capabilityCatalog.listCapabilitiesPage(toListQuery(args)),
+  }),
   capabilities: t.field({
     type: [CapabilityType],
     resolve: (_root, _args, ctx) => ctx.capabilityCatalog.listCapabilities(),

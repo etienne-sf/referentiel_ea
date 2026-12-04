@@ -6,12 +6,8 @@ import type {
   StatutCycleDeVie,
 } from '../../../domain/application.js';
 import type { ApplicationRepository } from '../../../domain/ports/application-repository.js';
-import type {
-  FilterCondition,
-  ListQuery,
-  Page,
-  SortItem,
-} from '../../../domain/ports/list-query.js';
+import type { ListQuery, Page } from '../../../domain/ports/list-query.js';
+import { orderByFrom, whereFrom } from './prisma-list-query.js';
 
 // Champs autorisés au tri / filtre (anti-injection de champ arbitraire).
 const ALLOWED_FIELDS = new Set([
@@ -26,46 +22,6 @@ const ALLOWED_FIELDS = new Set([
   'urlProd',
   'chefDeProjet',
 ]);
-
-function conditionFor(filter: FilterCondition): Prisma.ApplicationWhereInput | undefined {
-  if (!ALLOWED_FIELDS.has(filter.field)) return undefined;
-  const field = filter.field;
-  const value = filter.value ?? '';
-  switch (filter.operator) {
-    case 'CONTAINS':
-      return { [field]: { contains: value, mode: 'insensitive' } } as Prisma.ApplicationWhereInput;
-    case 'EQUALS':
-      return { [field]: { equals: value, mode: 'insensitive' } } as Prisma.ApplicationWhereInput;
-    case 'STARTS_WITH':
-      return {
-        [field]: { startsWith: value, mode: 'insensitive' },
-      } as Prisma.ApplicationWhereInput;
-    case 'ENDS_WITH':
-      return { [field]: { endsWith: value, mode: 'insensitive' } } as Prisma.ApplicationWhereInput;
-    case 'IS_EMPTY':
-      return { [field]: null } as Prisma.ApplicationWhereInput;
-    case 'IS_NOT_EMPTY':
-      return { NOT: { [field]: null } } as Prisma.ApplicationWhereInput;
-  }
-}
-
-function whereFrom(filters: readonly FilterCondition[]): Prisma.ApplicationWhereInput {
-  const conditions = filters
-    .map(conditionFor)
-    .filter((condition): condition is Prisma.ApplicationWhereInput => condition !== undefined);
-  return conditions.length > 0 ? { AND: conditions } : {};
-}
-
-function orderByFrom(sort: readonly SortItem[]): Prisma.ApplicationOrderByWithRelationInput[] {
-  return sort
-    .filter((item) => ALLOWED_FIELDS.has(item.field))
-    .map(
-      (item) =>
-        ({
-          [item.field]: item.order === 'DESC' ? 'desc' : 'asc',
-        }) as Prisma.ApplicationOrderByWithRelationInput,
-    );
-}
 
 interface LigneApplication {
   id: string;
@@ -146,8 +102,11 @@ export class RepositoryApplicationsPrisma implements ApplicationRepository {
   }
 
   async page(query: ListQuery): Promise<Page<Application>> {
-    const where = whereFrom(query.filters);
-    const orderBy = orderByFrom(query.sort);
+    const where = whereFrom(query.filters, ALLOWED_FIELDS) as Prisma.ApplicationWhereInput;
+    const orderBy = orderByFrom(
+      query.sort,
+      ALLOWED_FIELDS,
+    ) as Prisma.ApplicationOrderByWithRelationInput[];
     const [lignes, total] = await this.prisma.$transaction([
       this.prisma.application.findMany({
         where,
