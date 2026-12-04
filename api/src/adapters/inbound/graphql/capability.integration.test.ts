@@ -115,4 +115,35 @@ describe('Capability GraphQL (intégration PostgreSQL)', () => {
     expect(await refOf(x.sysId)).toBe(`${a.number}.01`);
     expect(await refOf(y.sysId)).toBe(`${a.number}.01.01`);
   });
+
+  it('pagine, trie et filtre via capabilitiesPage (côté base) et expose le nom du parent', async () => {
+    const root = (
+      await gql(`mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`, {
+        i: { name: 'ZZ-racine' },
+      })
+    ).data.createCapability;
+    for (const name of ['ZZ-alpha', 'ZZ-beta']) {
+      await gql(`mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`, {
+        i: { name, parentId: root.sysId },
+      });
+    }
+
+    const page = await gql(
+      `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+         capabilitiesPage(pagination: $p, sort: $s, filter: $f) { items { name parentName } total }
+       }`,
+      {
+        p: { page: 1, perPage: 2 },
+        s: [{ field: 'name', order: 'ASC' }],
+        f: [{ field: 'name', operator: 'STARTS_WITH', value: 'zz-' }],
+      },
+    );
+
+    expect(page.errors).toBeUndefined();
+    expect(page.data.capabilitiesPage.total).toBe(3);
+    expect(page.data.capabilitiesPage.items).toEqual([
+      { name: 'ZZ-alpha', parentName: 'ZZ-racine' },
+      { name: 'ZZ-beta', parentName: 'ZZ-racine' },
+    ]);
+  });
 });

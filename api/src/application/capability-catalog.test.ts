@@ -145,4 +145,21 @@ describe('Capability catalog', () => {
       catalog.updateCapability(a.sysId, { name: 'A management', parentId: b.sysId }),
     ).rejects.toBeInstanceOf(ErreurValidation);
   });
+
+  it('lists a page of capabilities, filtered, sorted and paginated', async () => {
+    const catalog = createTestCatalog();
+    const customer = await catalog.createCapability({ name: 'Customer management' });
+    await catalog.createCapability({ name: 'Lead management', parentId: customer.sysId });
+    await catalog.createCapability({ name: 'Support management', parentId: customer.sysId });
+    await catalog.createCapability({ name: 'Finance' });
+
+    const page = await catalog.listCapabilitiesPage({
+      pagination: { page: 1, perPage: 2 },
+      sort: [{ field: 'name', order: 'DESC' }],
+      filters: [{ field: 'name', operator: 'CONTAINS', value: 'management' }],
+    });
+
+    expect(page.total).toBe(3);
+    expect(page.items.map((c) => c.name)).toEqual(['Support management', 'Lead management']);
+  });
 });
