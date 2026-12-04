@@ -34,10 +34,14 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 - 🟠 **Combinaison** : recommandation — **ET** entre colonnes ; **OU** entre critères « inclure » d'une même colonne ; la ligne de filtres (1.2) et les critères (1.3) se cumulent en **ET**.
 - ✅ **Livré (tranche 1)** : **barre de critères** (puces supprimables, « Tout effacer ») alimentée par un bouton **Filtrer** (colonne + opérateur + valeur) ; critères combinés en **ET** côté base ; état propre au composant, MUI X Community étant limité à un critère (ADR 0013). **Reste** : clic droit « Filtrer sur / Exclure cette valeur », **OU** intra-colonne, négation.
 
-### 1.3bis Ordre des colonnes
+### 1.3bis Colonnes : affichage et ordre
 
-- ✅ **Livré (tranche 1)** : panneau **Colonnes** (monter / descendre, « Ordre par défaut »), ordre **mémorisé par navigateur**. Le glisser-déposer des en-têtes est une fonction MUI X **Pro** (non retenue, ADR 0013).
-- Plus tard : ordre et filtres **enregistrés côté serveur** par utilisateur (backlog « Filtres enregistrés »).
+- ✅ **Livré (tranche 1)** : **un seul panneau « Colonnes »** (bouton de la barre d'outils, ou « Manage columns » du menu d'en-tête) pour **cocher les colonnes affichées** et les **ordonner** (monter / descendre), « Tout afficher », « Par défaut » ; préférences **mémorisées par navigateur**. Le glisser-déposer des en-têtes est une fonction MUI X **Pro** (non retenue, ADR 0013).
+- Plus tard : **préférences de liste enregistrées** côté serveur, par utilisateur et par liste (backlog).
+
+### 1.5bis Toutes les listes
+
+- **Toutes les listes, présentes et à venir**, passent par le composant du socle (`web/src/DataList.tsx`) : applications, capacités, couverture. **Garde-fou** : ESLint interdit d'importer `List` / `Datagrid` de React-Admin dans `web/src`.
 
 ### 1.4 Édition en ligne des cellules
 

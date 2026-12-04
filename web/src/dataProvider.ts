@@ -117,17 +117,34 @@ export const dataProvider = {
       return paginate(data.capabilities.map(toCapabilityRecord), params);
     }
     if (resource === 'coverage') {
+      const p = params as unknown as {
+        pagination: { page: number; perPage: number };
+        sort?: { field: string; order: 'ASC' | 'DESC' }[];
+        filter?: { field: string; operator: string; value?: string }[];
+      };
       const data = await gql<{
-        coverage: { capability: Record<string, unknown>; applicationCount: number }[];
-      }>(`{ coverage { capability { ${CAPABILITY_FIELDS} } applicationCount } }`);
-      const rows = data.coverage.map((entry) => ({
-        id: entry.capability['sysId'],
-        number: entry.capability['number'],
-        name: entry.capability['name'],
-        applicationCount: entry.applicationCount,
-        gap: entry.applicationCount === 0,
-      }));
-      return paginate(rows, params);
+        coveragePage: {
+          items: { capability: Record<string, unknown>; applicationCount: number; gap: boolean }[];
+          total: number;
+        };
+      }>(
+        `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+           coveragePage(pagination: $p, sort: $s, filter: $f) {
+             items { capability { sysId number name } applicationCount gap } total
+           }
+         }`,
+        { p: p.pagination, s: p.sort ?? [], f: p.filter ?? [] },
+      );
+      return {
+        data: data.coveragePage.items.map((entry) => ({
+          id: entry.capability['sysId'],
+          number: entry.capability['number'],
+          name: entry.capability['name'],
+          applicationCount: entry.applicationCount,
+          gap: entry.gap ? 'Oui' : 'Non',
+        })),
+        total: data.coveragePage.total,
+      };
     }
     throw new Error(`Ressource inconnue: ${resource}`);
   },

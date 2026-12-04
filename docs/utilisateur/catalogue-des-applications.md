@@ -7,9 +7,10 @@ Le catalogue recense les **applications** du SI. Une application y est une _appl
 À l'ouverture, l'outil affiche la **liste des applications**, dans une grille de données (socle technique, `docs/adr/0013`). On peut :
 
 - **trier** : cliquer sur l'en-tête d'une colonne (clic répété pour inverser l'ordre) ;
+- la **barre d'outils** de la liste (au-dessus des en-têtes) porte les **critères actifs** et les boutons **Filtrer** et **Colonnes** ;
 - **filtrer** : bouton **Filtrer** → choisir la colonne, l'opérateur (contient, est égal à, commence par, se termine par, est vide, n'est pas vide) et la valeur, puis **Ajouter le critère**. Les **critères actifs** s'affichent **au-dessus de la liste** ; ils se **cumulent** (une ligne doit les satisfaire tous) ; la croix d'un critère le **retire**, **Tout effacer** les retire tous ;
-- **réordonner les colonnes** : bouton **Colonnes** → flèches ↑ / ↓ ; l'ordre est **conservé sur ce navigateur** (**Ordre par défaut** pour revenir à l'ordre initial) ;
-- **afficher / masquer des colonnes** (menu de l'en-tête) et **paginer** (réglages en bas) ;
+- **choisir et ordonner les colonnes** : bouton **Colonnes** (ou « Manage columns » dans le menu d'un en-tête) → un seul panneau pour **cocher les colonnes affichées** et les **réordonner** (flèches ↑ / ↓) ; **Tout afficher**, **Par défaut** pour revenir à l'écran d'origine. Ces choix sont **conservés sur ce navigateur** ;
+- **paginer** (réglages en bas) ;
 - **éditer en ligne** : **double-cliquer** sur une cellule pour modifier sa valeur directement dans la liste.
 
 Le **tri, les filtres et la pagination sont exécutés côté base de données** (conçu pour de **gros volumes**). La première colonne **« Numéro »** (l'identifiant fonctionnel, ex. `APP000001`) est en lecture seule : **chaque numéro est un lien** qui ouvre la **fiche complète** (formulaire).
