@@ -32,6 +32,12 @@ Capacités **transverses** s'appliquant à **toutes les entités / tous les écr
 - **Clic droit sur une valeur** → menu : **« Filtrer sur cette valeur »** (ne garder que les lignes égales) ou **« Exclure cette valeur »**.
 - La **liste des critères actifs** est affichée **au-dessus de la liste** (puces supprimables).
 - 🟠 **Combinaison** : recommandation — **ET** entre colonnes ; **OU** entre critères « inclure » d'une même colonne ; la ligne de filtres (1.2) et les critères (1.3) se cumulent en **ET**.
+- ✅ **Livré (tranche 1)** : **barre de critères** (puces supprimables, « Tout effacer ») alimentée par un bouton **Filtrer** (colonne + opérateur + valeur) ; critères combinés en **ET** côté base ; état propre au composant, MUI X Community étant limité à un critère (ADR 0013). **Reste** : clic droit « Filtrer sur / Exclure cette valeur », **OU** intra-colonne, négation.
+
+### 1.3bis Ordre des colonnes
+
+- ✅ **Livré (tranche 1)** : panneau **Colonnes** (monter / descendre, « Ordre par défaut »), ordre **mémorisé par navigateur**. Le glisser-déposer des en-têtes est une fonction MUI X **Pro** (non retenue, ADR 0013).
+- Plus tard : ordre et filtres **enregistrés côté serveur** par utilisateur (backlog « Filtres enregistrés »).
 
 ### 1.4 Édition en ligne des cellules
 

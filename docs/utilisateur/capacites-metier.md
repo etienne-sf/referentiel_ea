@@ -6,11 +6,11 @@ Une **capacité métier** décrit **ce que l'organisation est capable de faire**
 
 Le menu **Capacités** affiche la liste, avec :
 
-- **Numéro** — le **numéro** hiérarchique (ex. `CAP01`, `CAP01.01`…) : en triant sur cette colonne, la **hiérarchie** apparaît,
-- **Nom**,
-- **Parent** — la capacité de niveau supérieur (vide pour un domaine racine).
+- **Numéro** — le **numéro** hiérarchique (ex. `CAP01`, `CAP01.01`…) : la liste est **triée par défaut** sur cette colonne, la **hiérarchie** apparaît ; **chaque numéro est un lien** vers la fiche,
+- **Nom** et **Description** — **modifiables en ligne** (double-clic sur la cellule, `Entrée` pour valider ; mêmes règles que le formulaire),
+- **Parent** — la capacité de niveau supérieur (vide pour un domaine racine), en lecture seule : on change de parent **dans la fiche** (le sous-arbre est alors renuméroté).
 
-Cliquer sur une ligne ouvre la fiche en édition.
+La liste offre les mêmes fonctions que celle des applications : tri, **critères de filtre** affichés au-dessus de la liste, **ordre des colonnes**, pagination (voir [catalogue des applications](./catalogue-des-applications.md#la-liste-des-applications)).
 
 ## Créer / modifier une capacité
 

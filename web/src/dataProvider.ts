@@ -62,7 +62,7 @@ const APPLICATION_INPUT_FIELDS = [
 ];
 
 // --- Capacités (schéma GraphQL anglais ; id React-Admin = sysId) ---
-const CAPABILITY_FIELDS = `sysId number name description parentId sysModCount`;
+const CAPABILITY_FIELDS = `sysId number name description parentId parentName sysModCount`;
 const CAPABILITY_INPUT_FIELDS = ['name', 'description', 'parentId'];
 
 function toCapabilityRecord(capability: Record<string, unknown>): Record<string, unknown> {
@@ -88,6 +88,27 @@ export const dataProvider = {
         { p: p.pagination, s: p.sort ?? [], f: p.filter ?? [] },
       );
       return { data: data.applicationsPage.items, total: data.applicationsPage.total };
+    }
+    // Contrat riche du composant de liste (tri multiple + critères) → page côté base.
+    // Sinon (ReferenceInput du parent…) : contrat React-Admin, liste complète.
+    if (resource === 'capabilities' && Array.isArray((params as { sort?: unknown }).sort)) {
+      const p = params as unknown as {
+        pagination: { page: number; perPage: number };
+        sort: { field: string; order: 'ASC' | 'DESC' }[];
+        filter?: { field: string; operator: string; value?: string }[];
+      };
+      const data = await gql<{
+        capabilitiesPage: { items: Record<string, unknown>[]; total: number };
+      }>(
+        `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+           capabilitiesPage(pagination: $p, sort: $s, filter: $f) { items { ${CAPABILITY_FIELDS} } total }
+         }`,
+        { p: p.pagination, s: p.sort, f: p.filter ?? [] },
+      );
+      return {
+        data: data.capabilitiesPage.items.map(toCapabilityRecord),
+        total: data.capabilitiesPage.total,
+      };
     }
     if (resource === 'capabilities') {
       const data = await gql<{ capabilities: Record<string, unknown>[] }>(
