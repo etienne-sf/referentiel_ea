@@ -90,3 +90,40 @@ test('l’ordre des colonnes se change et est conservé au rechargement', async 
   const recharge = await enTetes(page);
   expect(recharge.indexOf('Statut')).toBeLessThan(recharge.indexOf('Nom'));
 });
+
+test('le panneau Colonnes masque une colonne, et l’affichage est conservé', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('columnheader', { name: 'Techno' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Colonnes' }).click();
+  await page.getByRole('checkbox', { name: 'Afficher Techno' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('columnheader', { name: 'Techno' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('columnheader', { name: 'Nom' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Techno' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Colonnes' }).click();
+  await page.getByRole('button', { name: 'Par défaut' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('columnheader', { name: 'Techno' })).toBeVisible();
+});
+
+test('la couverture se filtre sur les écarts (côté base)', async ({ page }) => {
+  await page.goto('/#/coverage');
+  await expect(page.getByRole('gridcell', { name: 'Non', exact: true }).first()).toBeVisible();
+
+  await ajouterCritere(page, 'Écart (aucune application)', 'est égal à', 'Oui');
+  await expect(page.getByText('Écart (aucune application) est égal à « Oui »')).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'Oui', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'Non', exact: true })).toHaveCount(0);
+});
+
+test('dans la couverture, le numéro ouvre la fiche de la capacité', async ({ page }) => {
+  await page.goto('/#/coverage');
+  const ligne = page.getByRole('row').filter({ hasText: 'Gestion des prospects' });
+  await ligne.getByRole('button').first().click();
+  await expect(page).toHaveURL(/#\/capabilities\/[^/]+$/);
+  await expect(page.getByRole('textbox', { name: 'Nom' })).toHaveValue('Gestion des prospects');
+});

@@ -30,4 +30,6 @@ Comme pour les applications, il n'existe **pas de suppression** : l'historique e
 
 Le menu **Couverture** montre, pour chaque capacité, le **nombre d'applications** qui la supportent, et signale les **écarts** (capacités supportées par **aucune** application) — l'information la plus utile pour les ateliers métier.
 
+C'est une liste comme les autres (tri, critères, colonnes, pagination côté base) : par exemple, le critère **Écart est égal à « Oui »** ne garde que les capacités non couvertes, et un tri décroissant sur **Applications** montre les plus couvertes. Le **numéro** ouvre la fiche de la capacité.
+
 > À ce stade, la création des liens application ↔ capacité se fait par l'API ; l'interface de gestion de ces liens viendra dans une évolution prochaine. La recette contient un lien d'exemple pour illustrer la couverture.

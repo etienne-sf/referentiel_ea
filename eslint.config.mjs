@@ -27,6 +27,26 @@ export default tseslint.config(
       },
     },
     rules: {
+      // Toute liste passe par le composant du socle (ADR 0013) : présentes ET à venir.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-admin',
+              importNames: [
+                'List',
+                'Datagrid',
+                'DatagridConfigurable',
+                'SimpleList',
+                'InfiniteList',
+                'ListGuesser',
+              ],
+              message: 'Utiliser le composant de liste du socle (web/src/DataList.tsx, ADR 0013).',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
