@@ -146,4 +146,51 @@ describe('Capability GraphQL (intégration PostgreSQL)', () => {
       { name: 'ZZ-beta', parentName: 'ZZ-racine' },
     ]);
   });
+
+  it('pagine, trie et filtre la couverture via coveragePage (côté base)', async () => {
+    const covered = (
+      await gql(`mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`, {
+        i: { name: 'YY-couverte' },
+      })
+    ).data.createCapability;
+    await gql(`mutation ($i: CapabilityInput!) { createCapability(input: $i) { sysId } }`, {
+      i: { name: 'YY-écart' },
+    });
+    const app = (
+      await gql(`mutation ($i: ApplicationInput!) { creerApplication(input: $i) { id } }`, {
+        i: { nom: 'YY-app', responsableMetier: 'X', statut: 'En service' },
+      })
+    ).data.creerApplication;
+    await gql(
+      `mutation ($a: ID!, $c: ID!) { linkApplicationToCapability(applicationId: $a, capabilityId: $c) }`,
+      { a: app.id, c: covered.sysId },
+    );
+
+    const query = `query ($p: PaginationInput!, $s: [SortItemInput!], $f: [FilterConditionInput!]) {
+      coveragePage(pagination: $p, sort: $s, filter: $f) {
+        items { capability { name } applicationCount gap } total
+      }
+    }`;
+    const all = await gql(query, {
+      p: { page: 1, perPage: 10 },
+      s: [{ field: 'applicationCount', order: 'DESC' }],
+      f: [{ field: 'name', operator: 'STARTS_WITH', value: 'YY-' }],
+    });
+    expect(all.errors).toBeUndefined();
+    expect(all.data.coveragePage.items).toEqual([
+      { capability: { name: 'YY-couverte' }, applicationCount: 1, gap: false },
+      { capability: { name: 'YY-écart' }, applicationCount: 0, gap: true },
+    ]);
+
+    const gapsOnly = await gql(query, {
+      p: { page: 1, perPage: 10 },
+      s: [],
+      f: [
+        { field: 'name', operator: 'STARTS_WITH', value: 'YY-' },
+        { field: 'gap', operator: 'EQUALS', value: 'Oui' },
+      ],
+    });
+    expect(gapsOnly.data.coveragePage.total).toBe(1);
+    expect(gapsOnly.data.coveragePage.items[0].capability.name).toBe('YY-écart');
+  });
 });

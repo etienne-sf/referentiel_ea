@@ -20,7 +20,7 @@ interface CapabilityRow {
   sys_mod_count: number;
 }
 
-function toDomain(row: CapabilityRow): Capability {
+export function toDomain(row: CapabilityRow): Capability {
   return {
     sysId: row.sys_id,
     number: row.number,

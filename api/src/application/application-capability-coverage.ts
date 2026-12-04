@@ -3,6 +3,7 @@ import { ErreurValidation } from '../domain/errors.js';
 import type { ApplicationExistence } from '../domain/ports/application-existence.js';
 import type { CapabilityRepository } from '../domain/ports/capability-repository.js';
 import type { CoverageRepository } from '../domain/ports/coverage-repository.js';
+import type { ListQuery, Page } from '../domain/ports/list-query.js';
 
 export interface CoverageEntry {
   readonly capability: Capability;
@@ -19,6 +20,7 @@ export interface ApplicationCapabilityCoverage {
   linkApplicationToCapability(applicationId: string, capabilityId: string): Promise<void>;
   unlinkApplicationToCapability(applicationId: string, capabilityId: string): Promise<void>;
   coverage(): Promise<readonly CoverageEntry[]>;
+  coveragePage(query: ListQuery): Promise<Page<CoverageEntry>>;
   gaps(): Promise<readonly Capability[]>;
   applicationIdsForCapability(capabilityId: string): Promise<readonly string[]>;
 }
@@ -54,6 +56,10 @@ export function createApplicationCapabilityCoverage(
 
     async coverage() {
       return entries();
+    },
+
+    async coveragePage(query) {
+      return deps.coverageRepository.coveragePage(query);
     },
 
     async gaps() {

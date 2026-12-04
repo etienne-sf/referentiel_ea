@@ -8,7 +8,7 @@ import { ErreurValidation } from '../domain/errors.js';
 
 function setup(applicationIds: string[] = []) {
   const capabilityRepository = new InMemoryCapabilityRepository();
-  const coverageRepository = new InMemoryCoverageRepository();
+  const coverageRepository = new InMemoryCoverageRepository(capabilityRepository);
   let counter = 0;
   const catalog = createCapabilityCatalog({
     repository: capabilityRepository,
@@ -87,5 +87,35 @@ describe('Application–capability coverage', () => {
 
     const ids = await coverage.applicationIdsForCapability(cap.sysId);
     expect([...ids].sort()).toEqual(['app-1', 'app-2']);
+  });
+
+  it('lists a coverage page: gaps filtered, sorted by application count, paginated', async () => {
+    const { catalog, coverage } = setup(['app-1', 'app-2']);
+    const billing = await catalog.createCapability({ name: 'Billing' });
+    const crm = await catalog.createCapability({ name: 'Customer management' });
+    await catalog.createCapability({ name: 'Payroll' });
+    await catalog.createCapability({ name: 'Procurement' });
+    await coverage.linkApplicationToCapability('app-1', billing.sysId);
+    await coverage.linkApplicationToCapability('app-1', crm.sysId);
+    await coverage.linkApplicationToCapability('app-2', crm.sysId);
+
+    const covered = await coverage.coveragePage({
+      pagination: { page: 1, perPage: 10 },
+      sort: [{ field: 'applicationCount', order: 'DESC' }],
+      filters: [{ field: 'gap', operator: 'EQUALS', value: 'Non' }],
+    });
+    expect(covered.total).toBe(2);
+    expect(covered.items.map((e) => [e.capability.name, e.applicationCount])).toEqual([
+      ['Customer management', 2],
+      ['Billing', 1],
+    ]);
+
+    const gaps = await coverage.coveragePage({
+      pagination: { page: 1, perPage: 1 },
+      sort: [{ field: 'name', order: 'ASC' }],
+      filters: [{ field: 'gap', operator: 'EQUALS', value: 'Oui' }],
+    });
+    expect(gaps.total).toBe(2);
+    expect(gaps.items.map((e) => e.capability.name)).toEqual(['Payroll']);
   });
 });
