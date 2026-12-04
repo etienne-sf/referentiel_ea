@@ -19,3 +19,11 @@ L'**encapsulation est une exigence** : MUI X est masqué derrière **notre propr
 - On **câble MUI X sur notre `dataProvider`** : l'édition d'une cellule appelle `update`, donc la **validation reste côté serveur** (ADR 0006) ; **pas de suppression** (ADR 0010).
 - Les listes **sortent du `Datagrid` natif de React-Admin** (on reste dans son `List`/data fetching ou on s'en détache selon les besoins) — part de travail d'intégration assumée.
 - La **ligne de filtres toujours visible** est une fonction MUI X **Pro** ; en Community on la reconstruit en **surcouche** alimentant le `filterModel` — pas de licence requise.
+
+## Limites Community et choix (2026-12-04)
+
+MUI X **Community** ne permet qu'**un seul critère de filtre** à la fois et **interdit le réordonnancement des colonnes** (glisser-déposer : Pro). Décision du porteur : **rester en Community** et porter ces fonctions **dans notre composant** :
+
+- **Critères** : état propre au composant (`Criterion[]` : colonne, opérateur, valeur), combinés en **ET**, envoyés au serveur (filtrage côté base), affichés en **puces supprimables** au-dessus de la liste. Le filtre natif de la grille est désactivé (`disableColumnFilter`) pour éviter deux mécanismes concurrents. Les critères sont une donnée simple et sérialisable → base des **filtres enregistrés** (backlog).
+- **Ordre des colonnes** : ordre géré par le composant (panneau « Colonnes », monter/descendre), mémorisé **par navigateur** (`localStorage`, best effort) ; la grille affiche les colonnes dans l'ordre fourni.
+- Coût assumé : UX moins fluide que le glisser-déposer Pro ; code maison à maintenir (couvert par les specs E2E `e2e/tests/liste.spec.ts`).

@@ -1,17 +1,16 @@
 import {
   AutocompleteInput,
   Create,
-  Datagrid,
+  CreateButton,
   Edit,
-  List,
-  ReferenceField,
   ReferenceInput,
   SimpleForm,
-  TextField,
   TextInput,
+  Title,
   required,
   useRecordContext,
 } from 'react-admin';
+import { DataList, type Column } from './DataList';
 import { FormToolbar } from './FormToolbar';
 
 const CapabilityTitle = () => {
@@ -40,16 +39,29 @@ const CapabilityForm = () => (
   </SimpleForm>
 );
 
+// Le parent se change dans la fiche (déplacement dans l'arbre : renumérotation
+// du sous-arbre) ; en liste, il est affiché en lecture seule.
+const CAPABILITY_COLUMNS: Column[] = [
+  { field: 'number', headerName: 'Numéro', type: 'link', width: 140 },
+  { field: 'name', headerName: 'Nom', editable: true, flex: 1 },
+  { field: 'description', headerName: 'Description', editable: true, flex: 2 },
+  {
+    field: 'parentName',
+    headerName: 'Parent',
+    flex: 1,
+    sortable: false,
+    filterable: false,
+  },
+];
+
 export const CapabilityList = () => (
-  <List>
-    <Datagrid rowClick="edit">
-      <TextField source="number" label="Numéro" />
-      <TextField source="name" label="Nom" />
-      <ReferenceField source="parentId" reference="capabilities" label="Parent" link={false}>
-        <TextField source="name" />
-      </ReferenceField>
-    </Datagrid>
-  </List>
+  <>
+    <Title title="Capacités" />
+    <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '8px 0' }}>
+      <CreateButton />
+    </div>
+    <DataList resource="capabilities" columns={CAPABILITY_COLUMNS} />
+  </>
 );
 
 export const CapabilityCreate = () => (
