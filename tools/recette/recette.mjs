@@ -4,11 +4,16 @@
 //   pnpm recette:init --from-volume <volume> | --empty   amorce la chaîne (snapshot 0001)
 //   pnpm recette:pr <n|main> [--reset] [--no-comment]    déploie / met à jour la pile de recette
 //   pnpm recette:close <n|main> [--discard] [--promote]  sortie : promotion si mergée, puis destruction
+//   pnpm recette:sync                                    clôture auto. des piles dont la PR est mergée/fermée
 //   pnpm recette:status                                  piles de recette en cours
 //   pnpm recette:list                                    chaîne de snapshots
 //   pnpm recette:use <id>                                déplace la tête (retour arrière)
 //   pnpm recette:keep <id> [--unset]                     marque un jalon (exclu de la purge)
 //   pnpm recette:prune [--keep N] [--dry-run]            purge les anciens dumps (manifestes conservés)
+//
+// La synchronisation (sync) est aussi lancée automatiquement en tête de pr, status et list :
+// une PR mergée sur GitHub est promue au premier usage de l'outil sur ce poste, et une
+// nouvelle recette ne part jamais d'une tête périmée.
 //
 // Dépendances : git, gh, docker compose — aucun package npm.
 import { spawnSync } from 'node:child_process';
@@ -287,7 +292,7 @@ function ghPr(number) {
     'view',
     String(number),
     '--json',
-    'number,title,state,headRefOid,mergeCommit,url',
+    'number,title,state,headRefOid,mergeCommit,mergedAt,url',
   ]);
   return JSON.parse(stdout);
 }
@@ -594,7 +599,15 @@ async function cmdPr({ positional, flags }) {
   if (code.state && code.state !== 'OPEN')
     fail(`La PR #${code.pr} est ${code.state} : rien à recetter (voir recette:close).`);
 
+  // Une PR mergée entre-temps doit être promue AVANT qu'une nouvelle pile prenne la tête.
+  const syncFailures = await syncStacks({ quiet: true });
   let state = readStack(stack);
+  if (!state && syncFailures) {
+    fail(
+      'Une recette mergée n’a pas pu être promue (voir ci-dessus) : la tête est périmée, ' +
+        'une nouvelle recette en partirait. Régler ce point d’abord.',
+    );
+  }
   const fresh = !state || flags.reset;
   let mode;
 
@@ -936,20 +949,21 @@ async function cmdClose({ positional, flags }) {
   const state = readStack(stack);
   if (!state) fail(`Aucune pile de recette ${stack}.`);
 
-  if (stack === 'main') {
-    if (flags.promote) {
-      run('git', ['fetch', '--quiet', 'origin', 'main']);
-      const sha = run('git', ['rev-parse', 'origin/main']).stdout.trim();
-      if (sha !== state.deployedSha)
-        fail('main a avancé depuis la recette : relancer `pnpm recette:pr main`.');
-      await promote(state, { targetSha: sha, pr: null, title: 'main' });
-    }
-    teardown(state);
-    return;
-  }
+  if (stack !== 'main') return closePr(state, ghPr(ref), { discard: Boolean(flags.discard) });
 
-  const pr = ghPr(ref);
-  if (pr.state === 'MERGED' && !flags.discard) {
+  if (flags.promote) {
+    run('git', ['fetch', '--quiet', 'origin', 'main']);
+    const sha = run('git', ['rev-parse', 'origin/main']).stdout.trim();
+    if (sha !== state.deployedSha)
+      fail('main a avancé depuis la recette : relancer `pnpm recette:pr main`.');
+    await promote(state, { targetSha: sha, pr: null, title: 'main' });
+  }
+  teardown(state);
+}
+
+/** Sortie de recette d'une PR selon son état : promotion si mergée, puis destruction de la pile. */
+async function closePr(state, pr, { discard = false } = {}) {
+  if (pr.state === 'MERGED' && !discard) {
     const id = await promote(state, {
       targetSha: pr.mergeCommit.oid,
       pr: pr.number,
@@ -966,7 +980,7 @@ async function cmdClose({ positional, flags }) {
       ],
       { allowFail: true },
     );
-  } else if (pr.state === 'OPEN' && !flags.discard) {
+  } else if (pr.state === 'OPEN' && !discard) {
     fail(
       `La PR #${pr.number} est encore ouverte : la merger avant de clôturer, ou --discard pour abandonner cette recette.`,
     );
@@ -976,7 +990,43 @@ async function cmdClose({ positional, flags }) {
   teardown(state);
 }
 
-function cmdStatus() {
+/**
+ * Réconciliation avec GitHub : clôture les piles dont la PR est mergée (promotion) ou
+ * fermée sans merge (abandon), dans l'ordre des merges. Une promotion refusée n'arrête
+ * pas les autres et laisse sa pile en place pour analyse. Retourne le nombre d'échecs.
+ */
+async function syncStacks({ quiet = false } = {}) {
+  const pending = allStacks()
+    .filter((s) => s.pr != null)
+    .map((state) => ({ state, pr: ghPr(state.pr) }))
+    .filter(({ pr }) => pr.state !== 'OPEN')
+    .sort((a, b) => String(a.pr.mergedAt ?? '').localeCompare(String(b.pr.mergedAt ?? '')));
+  if (!pending.length) {
+    if (!quiet) log('Aucune recette à clôturer.');
+    return 0;
+  }
+  let failures = 0;
+  for (const { state, pr } of pending) {
+    step(`Clôture automatique : PR #${pr.number} ${pr.state === 'MERGED' ? 'mergée' : 'fermée'}`);
+    try {
+      await closePr(state, pr);
+    } catch (err) {
+      if (!(err instanceof RecetteError)) throw err;
+      failures += 1;
+      log(`⚠ PR #${pr.number} non clôturée, pile conservée :
+${err.message}`);
+    }
+  }
+  return failures;
+}
+
+async function cmdSync() {
+  const failures = await syncStacks();
+  if (failures) fail(`${failures} recette(s) non clôturée(s) : voir ci-dessus.`);
+}
+
+async function cmdStatus() {
+  await syncStacks({ quiet: true });
   const stacks = allStacks();
   if (!stacks.length) return log('Aucune pile de recette en cours.');
   for (const s of stacks) {
@@ -988,7 +1038,8 @@ function cmdStatus() {
   }
 }
 
-function cmdList() {
+async function cmdList() {
+  await syncStacks({ quiet: true });
   const head = storage.getHead();
   const snaps = storage.listSnapshots();
   if (!snaps.length) return log('Chaîne vide : `pnpm recette:init`.');
@@ -1043,6 +1094,7 @@ const COMMANDS = {
   init: cmdInit,
   pr: cmdPr,
   close: cmdClose,
+  sync: cmdSync,
   status: cmdStatus,
   list: cmdList,
   use: cmdUse,
