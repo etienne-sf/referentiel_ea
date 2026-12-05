@@ -14,6 +14,17 @@ Le code est généré par une IA, et le porteur ne maîtrise pas assez JS/npm po
 
 - Posture du hook : **bloquante**. Cooldown : **15 jours** (ajustable si besoin).
 
+## Exception de sécurité (ajout 2026-12-04)
+
+Le cooldown protège contre les versions **fraîchement publiées** ; il ne doit pas **bloquer un correctif de sécurité**. Quand un advisory (high/critical) touche une dépendance et que la version corrigée n'a pas encore passé le cooldown :
+
+- exception **ciblée** dans `minimumReleaseAgeExclude` (`pnpm-workspace.yaml`) : **version exacte** uniquement (`paquet@x.y.z`), jamais un paquet entier ;
+- **tracée** : commentaire avec l'advisory, la date de publication du correctif et la date d'ajout ;
+- **temporaire** : `tools/check-cooldown-exceptions.mjs` (CI, job `securite`) échoue si une exception ne vise pas une version exacte ou si la version a passé le cooldown — l'exception doit alors être retirée ;
+- **jugée** : on vérifie que la version vient du dépôt et des mainteneurs habituels du paquet (pas d'exception pour un paquet inconnu : le risque de slopsquatting est maximal précisément là).
+
+Le hook `dep-gate` n'intercepte pas `pnpm update` (seuls `add`/`install`) : les montées passent par le cooldown natif de pnpm et donc par ce mécanisme d'exception.
+
 ## Limites assumées
 
 - Ne couvre pas la **compromission d'un package légitime établi** (vraie attaque supply-chain, hors slopsquatting) : atténuée par pinning + cooldown + analyse comportementale Socket, jamais nulle.

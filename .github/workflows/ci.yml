@@ -78,3 +78,5 @@ jobs:
       # advisories transitifs d'outillage dev/test (Prisma-dev, Testcontainers),
       # hors de la surface déployée — et que notre cooldown empêche de patcher.
       - run: pnpm audit --prod --audit-level=high
+      # Exceptions de sécurité au cooldown : version exacte, retirées une fois le cooldown passé.
+      - run: node tools/check-cooldown-exceptions.mjs

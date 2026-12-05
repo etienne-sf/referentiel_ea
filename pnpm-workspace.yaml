@@ -17,3 +17,10 @@ allowBuilds:
 # Cooldown anti-slopsquatting (ADR 0004) : n'installer que des versions publiées
 # depuis au moins 15 jours. 15 j = 15 * 24 * 60 = 21600 minutes.
 minimumReleaseAge: 21600
+
+# Exceptions de SÉCURITÉ au cooldown (ADR 0004, « Exception de sécurité ») :
+# version EXACTE uniquement, motif + advisory + date. À retirer dès que la
+# version a passé le cooldown (vérifié en CI).
+minimumReleaseAgeExclude:
+  # GHSA-hrxw-jjj6-2g2j (high) — correctif 3.5.0 publié le 2026-11-22 ; ajouté le 2026-12-04.
+  - dompurify@3.5.0
