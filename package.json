@@ -18,6 +18,7 @@
     "recette:init": "node tools/recette/recette.mjs init",
     "recette:pr": "node tools/recette/recette.mjs pr",
     "recette:close": "node tools/recette/recette.mjs close",
+    "recette:sync": "node tools/recette/recette.mjs sync",
     "recette:status": "node tools/recette/recette.mjs status",
     "recette:list": "node tools/recette/recette.mjs list",
     "recette:use": "node tools/recette/recette.mjs use",

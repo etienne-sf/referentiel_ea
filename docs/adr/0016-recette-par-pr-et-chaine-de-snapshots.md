@@ -21,9 +21,14 @@ Chaque PR est recettée sur **sa propre pile Docker**, démarrée à partir d'un
    - **contrôles propres à la migration** (convention) : `api/prisma/verify/<nom_de_la_migration>.sql`, requêtes séparées par `;` dont chacune doit renvoyer **0 ligne** (ex. « aucune application sans `number` ») — seule façon de vérifier le _sens_ métier d'une migration.
 3. **Démarrage** de l'API et du front, contrôle de fumée, **URL** fournie ; **rapport** affiché et publié **en commentaire de la PR** (trace de ce qui a été vérifié avant merge).
 4. **Recette manuelle** par le porteur sur l'URL.
-5. **Sortie** — `pnpm recette:close <n>` :
-   - PR **mergée** → la base de la PR est `pg_dump`ée et devient le **snapshot N+1** (nouvelle tête), puis la pile est détruite ;
-   - PR **fermée / abandonnée** (`--discard`) → pile détruite, la tête ne bouge pas.
+5. **Sortie — automatique** : `pnpm recette:sync` interroge GitHub pour chaque pile en cours et la clôture selon l'état de sa PR :
+   - PR **mergée** → la base de la PR est `pg_dump`ée et devient le **snapshot N+1** (nouvelle tête), un commentaire le signale sur la PR, puis la pile est détruite ;
+   - PR **fermée sans merge** → pile détruite, la tête ne bouge pas ;
+   - PR **ouverte** → rien.
+
+   La synchronisation est **lancée d'office en tête de `recette:pr`, `recette:status` et `recette:list`** : une PR mergée est promue au premier usage de l'outil sur le poste qui porte sa pile, et une **nouvelle recette ne part jamais d'une tête périmée** (si une promotion est refusée, `recette:pr` refuse de créer une nouvelle pile tant que ce n'est pas réglé). Plusieurs PR mergées sont promues dans l'ordre des merges ; une promotion refusée laisse sa pile en place. Le déclenchement ne peut pas venir de GitHub tant que la pile et les snapshots sont locaux (phase 1) ; il deviendra possible avec le stockage partagé (phase 2).
+
+   `pnpm recette:close <n>` reste disponible pour une clôture manuelle, et `--discard` pour abandonner la recette d'une PR encore ouverte.
 
 ## Commits ajoutés pendant la recette
 
