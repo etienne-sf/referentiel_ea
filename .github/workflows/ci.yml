@@ -87,3 +87,42 @@ jobs:
       - run: pnpm audit --prod --audit-level=high
       # Exceptions de sécurité au cooldown : version exacte, retirées une fois le cooldown passé.
       - run: node tools/check-cooldown-exceptions.mjs
+
+  # Garde-fou de merge (ADR 0016) : une PR qui touche aux migrations ne se merge pas sans
+  # recette. Publie le statut de commit « recette » (à rendre obligatoire dans la protection
+  # de main) : success d'office si la PR ne touche pas aux migrations ; sinon pending,
+  # jusqu'à ce que `pnpm recette:pr <n>` le passe à success / failure sur ce commit.
+  recette-requise:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Statut « recette »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          changed=$(git diff --name-only "$BASE...$HEAD" -- api/prisma/migrations api/prisma/schema.prisma api/prisma/verify)
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status" \
+            --jq '[.statuses[] | select(.context == "recette")][0].state // ""')
+          if [ -z "$changed" ]; then
+            state=success
+            desc="Non requise : la PR ne touche pas aux migrations"
+          elif [ "$current" = success ] || [ "$current" = failure ]; then
+            echo "Statut « recette » déjà posé par l'outil de recette : $current"
+            exit 0
+          else
+            state=pending
+            desc="Requise (migrations modifiées) : pnpm recette:pr $PR"
+          fi
+          echo "$desc"
+          printf '%s\n' "$changed"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD" \
+            -f state="$state" -f context=recette -f description="$desc" > /dev/null

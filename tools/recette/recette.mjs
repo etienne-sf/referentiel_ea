@@ -13,7 +13,12 @@
 //
 // La synchronisation (sync) est aussi lancée automatiquement en tête de pr, status et list :
 // une PR mergée sur GitHub est promue au premier usage de l'outil sur ce poste, et une
-// nouvelle recette ne part jamais d'une tête périmée.
+// nouvelle recette ne part jamais d'une tête périmée. Elle vérifie aussi que les migrations
+// du snapshot de tête sont celles d'origin/main (une PR mergée SANS recette qui touche aux
+// migrations rend la tête périmée ; les autres PR sont sans effet sur la base de recette).
+//
+// Statut de commit « recette » (garde-fou de merge, job CI recette-requise) : recette:pr le
+// passe à success / failure sur le commit recetté, selon les contrôles automatiques.
 //
 // Dépendances : git, gh, docker compose — aucun package npm.
 import { spawnSync } from 'node:child_process';
@@ -599,14 +604,18 @@ async function cmdPr({ positional, flags }) {
   if (code.state && code.state !== 'OPEN')
     fail(`La PR #${code.pr} est ${code.state} : rien à recetter (voir recette:close).`);
 
-  // Une PR mergée entre-temps doit être promue AVANT qu'une nouvelle pile prenne la tête.
-  const syncFailures = await syncStacks({ quiet: true });
+  // Une PR mergée entre-temps doit être promue AVANT qu'une nouvelle pile prenne la tête,
+  // et la tête doit porter les migrations de main (sauf pour recetter main lui-même).
+  const { failures: syncFailures, staleness } = await syncAll({ quiet: true });
   let state = readStack(stack);
   if (!state && syncFailures) {
     fail(
       'Une recette mergée n’a pas pu être promue (voir ci-dessus) : la tête est périmée, ' +
         'une nouvelle recette en partirait. Régler ce point d’abord.',
     );
+  }
+  if (!state && stack !== 'main' && staleness?.stale) {
+    fail('Nouvelle recette refusée : elle partirait d’une tête périmée (voir ci-dessus).');
   }
   const fresh = !state || flags.reset;
   let mode;
@@ -838,6 +847,15 @@ async function cmdPr({ positional, flags }) {
     run('gh', ['pr', 'comment', String(state.pr), '--body-file', reportFile]);
     log('💬 Rapport publié en commentaire de la PR.');
   }
+  if (state.pr) {
+    setRecetteStatus(
+      code.sha,
+      runRecord.ok ? 'success' : 'failure',
+      runRecord.ok
+        ? `Recette déployée, contrôles OK (${mode})`
+        : 'Contrôles automatiques de recette en échec',
+    );
+  }
   if (!runRecord.ok) {
     log('\n❌ Contrôles en échec : la pile reste en place pour investigation.');
     process.exitCode = 1;
@@ -1020,13 +1038,82 @@ ${err.message}`);
   return failures;
 }
 
+/**
+ * La tête de la chaîne est-elle à jour de main ? Compare les migrations (nom + checksum)
+ * du snapshot de tête à celles d'origin/main. Une PR mergée sans recette et sans
+ * migration ne change rien : la base de recette reste valable pour le code de main.
+ */
+function headStaleness() {
+  const head = storage.getHead();
+  if (!head) return null;
+  run('git', ['fetch', '--quiet', 'origin', 'main']);
+  const mainSha = run('git', ['rev-parse', 'origin/main']).stdout.trim();
+  const inMain = migrationsInCommit(mainSha);
+  const inHead = new Map(storage.getManifest(head).migrations.map((m) => [m.name, m.checksum]));
+  const absentFromHead = [...inMain.keys()].filter((n) => !inHead.has(n));
+  const absentFromMain = [...inHead.keys()].filter((n) => !inMain.has(n));
+  const modified = [...inHead.keys()].filter(
+    (n) => inMain.has(n) && inMain.get(n) !== inHead.get(n),
+  );
+  const stale = absentFromHead.length + absentFromMain.length + modified.length > 0;
+  return { head, mainSha, stale, absentFromHead, absentFromMain, modified };
+}
+
+function stalenessMessage(s) {
+  const parts = [
+    s.absentFromHead.length &&
+      `migrations de main absentes de la tête : ${s.absentFromHead.join(', ')}`,
+    s.absentFromMain.length &&
+      `migrations de la tête absentes de main : ${s.absentFromMain.join(', ')}`,
+    s.modified.length && `migrations modifiées : ${s.modified.join(', ')}`,
+  ].filter(Boolean);
+  return (
+    `La tête ${s.head} n'est pas à jour de main (${s.mainSha.slice(0, 7)}) — ${parts.join(' ; ')}.
+` +
+    'Une PR a sans doute été mergée sans recette. Mettre la tête à jour : ' +
+    '`pnpm recette:pr main`, recette manuelle, puis `pnpm recette:close main --promote`.'
+  );
+}
+
+/** Synchronisation complète : clôture des PR mergées/fermées, puis fraîcheur de la tête. */
+async function syncAll({ quiet = false } = {}) {
+  const failures = await syncStacks({ quiet });
+  const staleness = headStaleness();
+  if (staleness?.stale)
+    log(`
+⚠ ${stalenessMessage(staleness)}`);
+  else if (staleness && !quiet) log(`Tête ${staleness.head} à jour des migrations de main.`);
+  return { failures, staleness };
+}
+
 async function cmdSync() {
-  const failures = await syncStacks();
+  const { failures } = await syncAll();
   if (failures) fail(`${failures} recette(s) non clôturée(s) : voir ci-dessus.`);
 }
 
+/** Statut de commit « recette » sur GitHub (lu par le job CI recette-requise). */
+function setRecetteStatus(sha, state, description) {
+  const r = run(
+    'gh',
+    [
+      'api',
+      '--method',
+      'POST',
+      `repos/{owner}/{repo}/statuses/${sha}`,
+      '-f',
+      `state=${state}`,
+      '-f',
+      'context=recette',
+      '-f',
+      `description=${description.slice(0, 140)}`,
+    ],
+    { allowFail: true },
+  );
+  if (r.status !== 0) log(`⚠ Statut « recette » non publié : ${tail(r.stderr, 3)}`);
+}
+
 async function cmdStatus() {
-  await syncStacks({ quiet: true });
+  await syncAll({ quiet: true });
   const stacks = allStacks();
   if (!stacks.length) return log('Aucune pile de recette en cours.');
   for (const s of stacks) {
@@ -1039,7 +1126,7 @@ async function cmdStatus() {
 }
 
 async function cmdList() {
-  await syncStacks({ quiet: true });
+  await syncAll({ quiet: true });
   const head = storage.getHead();
   const snaps = storage.listSnapshots();
   if (!snaps.length) return log('Chaîne vide : `pnpm recette:init`.');

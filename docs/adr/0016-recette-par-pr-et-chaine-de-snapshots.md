@@ -51,6 +51,16 @@ On ne promeut que ce qui correspond **exactement** à ce qui a été mergé :
 3. **Fast-forward** : le snapshot de départ de la PR doit **encore être la tête**. Si une autre PR a été promue entre-temps, sa base ne contient pas les migrations de l'autre : on recette `main` depuis la nouvelle tête (`pnpm recette:pr main`) et on promeut celle-ci (`pnpm recette:close main --promote`).
 4. **Schéma** : `prisma migrate diff` vide, et `schema.prisma` inchangé entre le commit recetté et le commit de merge.
 
+## PR mergées sans recette, et garde-fou de merge
+
+Une PR peut être mergée **sans pile de recette** (documentation, outillage, ou oubli). Le critère qui décide si elle concerne la recette est **vérifiable** : **touche-t-elle aux migrations ?** (`api/prisma/migrations`, `schema.prisma`, `api/prisma/verify`).
+
+- **Détection a posteriori** : la synchronisation compare les migrations (nom + checksum) du **snapshot de tête** à celles d'**`origin/main`**. Identiques → les PR mergées sans recette sont **ignorées** (la base de recette reste valable pour le code de `main`). Différentes → la tête est **périmée** : `status` / `list` / `sync` le signalent et **`recette:pr` refuse de créer une nouvelle pile** (elle mélangerait la migration non recettée à celle de la PR suivante). Remise à niveau : `pnpm recette:pr main`, recette manuelle, `pnpm recette:close main --promote`. Pas de promotion automatique : ce serait accepter une migration de données qu'aucun humain n'a regardée.
+- **Prévention avant merge** : statut de commit **`recette`**.
+  - Le job CI `recette-requise` le pose sur le dernier commit de chaque PR : **success d'office** si la PR ne touche pas aux migrations, sinon **pending** (« requise : `pnpm recette:pr <n>` »).
+  - `recette:pr` le passe à **success** (contrôles automatiques OK) ou **failure** sur le commit recetté. Un nouveau commit repart en **pending** : c'est le dernier commit qui doit avoir été recetté.
+  - Rendu **obligatoire** dans la protection de `main` (status check requis `recette`), il **empêche de merger** une PR qui modifie les données sans recette. C'est la seule garantie « à chaque merge » ; la détection a posteriori reste le filet si la protection est contournée (admin).
+
 ## Stockage et partage
 
 - **Local** : `.recette/` à la racine du projet (lien clair données ↔ projet), **jamais versionné** : ignoré par `.gitignore` **et** `.dockerignore` (les Dockerfiles font `COPY . .`), et la CI échoue si un fichier de `.recette/` ou un `*.dump` est suivi. Le local est un **cache de travail** : `git clean -xfd` l'efface, la référence a vocation à être distante.
